@@ -8,36 +8,35 @@ import type { Sprint } from "@/lib/types";
 import { useAuth } from "./providers/AuthProvider";
 import { useTeam } from "./providers/TeamProvider";
 import { Modal } from "./ui/Modal";
-import { PlayingCard } from "./ui/PlayingCard";
+import { DateRangeCalendar } from "./ui/DateRangeCalendar";
+import { EmojiText } from "./ui/Emoji";
+import { IconPlus, IconX } from "./ui/Icons";
 
-export function DeckPicker({ value, onChange, theme }: { value: string; onChange: (id: string) => void; theme: string }) {
+export function DeckPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-2 gap-2">
       {DECKS.map((d) => (
         <button
           type="button"
           key={d.id}
           onClick={() => onChange(d.id)}
-          className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition ${
+          className={`min-w-0 rounded-xl border px-3 py-2 text-left transition ${
             value === d.id ? "border-levty-400 bg-levty-400/10" : "border-navy-700 hover:border-navy-500"
           }`}
         >
-          <div className="flex -space-x-8">
-            {d.cards.slice(2, 5).map((c, i) => (
-              <div key={c.value} style={{ transform: `rotate(${(i - 1) * 8}deg)` }}>
-                <PlayingCard card={c} theme={theme} size="sm" />
-              </div>
-            ))}
-          </div>
-          <div className="min-w-0 pl-2">
-            <p className="text-sm font-semibold text-white">{d.name}</p>
-            <p className="truncate text-xs text-slate-400">{d.description}</p>
-          </div>
+          <p className="truncate text-sm font-semibold text-white">{d.name}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-400">
+            <EmojiText text={d.cards.filter((c) => c.points != null).slice(0, 5).map((c) => c.label).join(" ")} size="1.35em" />
+          </p>
         </button>
       ))}
     </div>
   );
 }
+
+type Draft = { key: number; title: string };
+let draftKey = 0;
+const blank = (): Draft => ({ key: ++draftKey, title: "" });
 
 export function SprintFormModal({
   open,
@@ -56,27 +55,34 @@ export function SprintFormModal({
   const router = useRouter();
   const [name, setName] = useState(sprint?.name ?? suggestedName ?? "");
   const [deck, setDeck] = useState(sprint?.deck ?? "fibonacci");
-  const [goal, setGoal] = useState(sprint?.goal ?? "");
-  const [target, setTarget] = useState(sprint?.target_points?.toString() ?? "");
-  const [start, setStart] = useState(sprint?.start_date ?? "");
-  const [end, setEnd] = useState(sprint?.end_date ?? "");
-  const [objectives, setObjectives] = useState("");
+  const [start, setStart] = useState<string | null>(sprint?.start_date ?? null);
+  const [end, setEnd] = useState<string | null>(sprint?.end_date ?? null);
+  const [cards, setCards] = useState<Draft[]>(() => [blank()]);
+  const [focusKey, setFocusKey] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const titles = cards.map((c) => c.title.trim()).filter(Boolean);
+
+  function addCard(after?: number) {
+    const d = blank();
+    setCards((list) => {
+      const i = after == null ? list.length : list.findIndex((c) => c.key === after) + 1;
+      return [...list.slice(0, i), d, ...list.slice(i)];
+    });
+    setFocusKey(d.key);
+  }
+
+  function removeCard(key: number) {
+    setCards((list) => (list.length > 1 ? list.filter((c) => c.key !== key) : [blank()]));
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError("");
     const sb = getSupabase();
-    const fields = {
-      name: name.trim(),
-      deck,
-      goal: goal.trim() || null,
-      target_points: target ? Number(target) : null,
-      start_date: start || null,
-      end_date: end || null,
-    };
+    const fields = { name: name.trim(), deck, start_date: start, end_date: start ? end : null };
 
     if (sprint) {
       const { error } = await sb.from("sprints").update(fields).eq("id", sprint.id);
@@ -96,72 +102,118 @@ export function SprintFormModal({
       setSaving(false);
       return setError(error?.message ?? "Erro ao criar sprint");
     }
-    const lines = objectives
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length) {
-      await sb.from("sprint_objectives").insert(lines.map((title, i) => ({ sprint_id: data.id, title, position: i })));
+    if (titles.length) {
+      const { data: rows } = await sb
+        .from("stories")
+        .insert(titles.map((title, i) => ({ sprint_id: data.id, title: title.slice(0, 200), position: i })))
+        .select("id, position")
+        .order("position");
+      if (rows?.length) await sb.from("sprints").update({ current_story_id: rows[0].id }).eq("id", data.id);
     }
     send({ type: "sync", sprintId: null });
     router.push(`/sprint/${data.id}`);
     onClose();
   }
 
+  const deckField = (
+    <div>
+      <label className="label">Baralho</label>
+      <DeckPicker value={deck} onChange={setDeck} />
+    </div>
+  );
+
   return (
-    <Modal open={open} onClose={onClose} title={sprint ? "Editar sprint" : "Nova sprint"} width="max-w-2xl">
-      <form onSubmit={submit} className="grid gap-5 md:grid-cols-2">
-        <div className="space-y-4">
+    <Modal open={open} onClose={onClose} title={sprint ? "Editar sprint" : "Nova sprint"} width="max-w-4xl">
+      <form onSubmit={submit} className="grid gap-6 md:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <div>
             <label className="label">Nome</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sprint 56" required autoFocus />
           </div>
-          <div>
-            <label className="label">🎯 Meta da sprint</label>
-            <textarea
-              className="input min-h-[84px] resize-y"
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-              placeholder="Ex.: Lançar o novo fluxo de onboarding para clientes beta"
-            />
-          </div>
+
+          {sprint && deckField}
+
           {!sprint && (
             <div>
-              <label className="label">Objetivos (um por linha)</label>
-              <textarea
-                className="input min-h-[84px] resize-y"
-                value={objectives}
-                onChange={(e) => setObjectives(e.target.value)}
-                placeholder={"Tela de cadastro pronta\nIntegração com pagamento\nTestes E2E do checkout"}
-              />
+              <div className="flex items-end justify-between">
+                <label className="label">Cards para estimar</label>
+                {titles.length > 0 && <span className="mb-1.5 text-xs text-slate-500">{titles.length} card{titles.length > 1 ? "s" : ""}</span>}
+              </div>
+              <div className="max-h-[280px] space-y-2 overflow-y-auto pr-1">
+                {cards.map((c, i) => (
+                  <div key={c.key} className="group flex items-center gap-2">
+                    <span className="w-5 shrink-0 text-right text-xs font-bold text-slate-500">{i + 1}</span>
+                    <input
+                      className="input py-2"
+                      value={c.title}
+                      maxLength={200}
+                      placeholder={i === 0 ? "Ex.: LEV-123 Login com Google" : "Título do card"}
+                      ref={(el) => {
+                        if (el && focusKey === c.key) {
+                          el.focus();
+                          setFocusKey(null);
+                        }
+                      }}
+                      onChange={(e) => setCards((list) => list.map((x) => (x.key === c.key ? { ...x, title: e.target.value } : x)))}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (c.title.trim()) addCard(c.key);
+                        } else if (e.key === "Backspace" && !c.title && cards.length > 1) {
+                          e.preventDefault();
+                          setFocusKey(cards[Math.max(0, i - 1)].key);
+                          removeCard(c.key);
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="shrink-0 text-slate-600 transition hover:text-rose-300"
+                      onClick={() => removeCard(c.key)}
+                      aria-label="Remover card"
+                    >
+                      <IconX size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => addCard()}
+                className="mt-2 ml-7 flex w-[calc(100%-3.25rem)] items-center justify-center gap-1.5 rounded-lg border border-dashed border-navy-600 py-2 text-sm font-semibold text-levty-400 transition hover:border-levty-500 hover:bg-levty-400/5 hover:text-levty-300"
+              >
+                <IconPlus size={16} /> Adicionar card
+              </button>
+              <p className="mt-2 ml-7 text-xs text-slate-500">
+                Enter cria o próximo. As rodadas de votação são por card, e a 🎯 meta da sprint é definida no final.
+              </p>
             </div>
           )}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="label">Meta pts</label>
-              <input className="input" type="number" min={0} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="40" />
-            </div>
-            <div>
-              <label className="label">Início</label>
-              <input className="input px-2" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Fim</label>
-              <input className="input px-2" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </div>
+
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <div>
+            <label className="label">Período</label>
+            <DateRangeCalendar
+              start={start}
+              end={end}
+              onChange={(s, e) => {
+                setStart(s);
+                setEnd(e);
+              }}
+            />
           </div>
+          {!sprint && deckField}
         </div>
-        <div>
-          <label className="label">Baralho</label>
-          <DeckPicker value={deck} onChange={setDeck} theme={me.card_theme} />
-        </div>
+
         <div className="flex items-center justify-end gap-2 md:col-span-2">
           {error && <p className="mr-auto text-sm text-rose-300">{error}</p>}
           <button type="button" className="btn-ghost" onClick={onClose}>
             Cancelar
           </button>
           <button className="btn-primary" disabled={saving || !name.trim()}>
-            {saving ? "Salvando…" : sprint ? "Salvar" : "Criar e abrir sala"}
+            {saving ? "Salvando…" : sprint ? "Salvar" : titles.length ? `Criar com ${titles.length} card${titles.length > 1 ? "s" : ""}` : "Criar e abrir sala"}
           </button>
         </div>
       </form>

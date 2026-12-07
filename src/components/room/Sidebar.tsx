@@ -294,8 +294,40 @@ function MetaTab({
           placeholder="Qual é o objetivo principal dessa sprint?"
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
-          onBlur={() => goal !== (sprint.goal ?? "") && actions.updateSprint({ goal: goal.trim() || null })}
+          autoFocus={!sprint.goal}
+          onBlur={() => goal.trim() !== (sprint.goal ?? "") && actions.updateSprint({ goal: goal.trim() || null })}
         />
+        {goal.trim() !== (sprint.goal ?? "") && (
+          <button className="btn-primary mt-2 w-full py-2 text-sm" onClick={() => actions.updateSprint({ goal: goal.trim() || null })}>
+            Salvar meta
+          </button>
+        )}
+        <div className="mt-3 flex items-center gap-2">
+          <label className="text-xs font-semibold text-slate-400" htmlFor="target-pts">
+            Meta de pontos
+          </label>
+          <input
+            id="target-pts"
+            key={sprint.target_points ?? "none"}
+            className="input w-20 px-2 py-1 text-sm"
+            type="number"
+            min={0}
+            defaultValue={sprint.target_points ?? ""}
+            placeholder="—"
+            onBlur={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              if (v !== sprint.target_points) actions.updateSprint({ target_points: v });
+            }}
+          />
+          {points > 0 && sprint.target_points !== points && (
+            <button
+              className="text-xs font-semibold text-levty-400 hover:text-levty-300"
+              onClick={() => actions.updateSprint({ target_points: points })}
+            >
+              usar {points} (estimado)
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="space-y-3 rounded-xl bg-navy-850 p-4">
@@ -356,7 +388,7 @@ function MetaTab({
 
       <section className="space-y-2 border-t border-navy-700 pt-4">
         <button className="btn-outline w-full" onClick={onEditSprint}>
-          <IconEdit size={16} /> Editar sprint (nome, baralho, datas, meta de pontos)
+          <IconEdit size={16} /> Editar sprint (nome, período, baralho)
         </button>
         {sprint.status === "active" ? (
           <button

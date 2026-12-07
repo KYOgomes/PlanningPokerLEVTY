@@ -181,6 +181,8 @@ export function Room({ sprintId }: { sprintId: string }) {
               countdown={countdown}
               actions={actions}
               hasStories={stories.length > 0}
+              needsGoal={stories.length > 0 && !sprint.goal && stories.every((s) => s.status === "estimated")}
+              onDefineGoal={() => setSidebar("meta")}
               onInvite={() => setInvite(true)}
             />
           </div>

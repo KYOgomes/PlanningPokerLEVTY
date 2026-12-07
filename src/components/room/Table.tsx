@@ -101,6 +101,8 @@ export function Table({
   countdown,
   actions,
   hasStories,
+  needsGoal,
+  onDefineGoal,
   onInvite,
 }: {
   players: Member[];
@@ -112,6 +114,9 @@ export function Table({
   countdown: number | null;
   actions: RoomActions;
   hasStories: boolean;
+  /** Todos os cards estimados e a sprint ainda sem meta */
+  needsGoal: boolean;
+  onDefineGoal: () => void;
   onInvite: () => void;
 }) {
   const sides = arrange(players);
@@ -154,7 +159,15 @@ export function Table({
             height={13}
             className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-white/[.14]"
           />
-          <TableCenter story={story} votes={votes} countdown={countdown} actions={actions} hasStories={hasStories} />
+          <TableCenter
+            story={story}
+            votes={votes}
+            countdown={countdown}
+            actions={actions}
+            hasStories={hasStories}
+            needsGoal={needsGoal}
+            onDefineGoal={onDefineGoal}
+          />
         </div>
         {seats("right", true)}
       </div>
@@ -169,15 +182,20 @@ function TableCenter({
   countdown,
   actions,
   hasStories,
+  needsGoal,
+  onDefineGoal,
 }: {
   story: Story | null;
   votes: Vote[];
   countdown: number | null;
   actions: RoomActions;
   hasStories: boolean;
+  needsGoal: boolean;
+  onDefineGoal: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   if (countdown !== null) {
     return (
@@ -196,6 +214,19 @@ function TableCenter({
       setTitle("");
       setBusy(false);
     };
+    if (needsGoal && !adding) {
+      return (
+        <div className="relative flex flex-col items-center gap-3 text-center">
+          <p className="font-semibold text-white">Todos os cards foram estimados! 🎉</p>
+          <button className="btn-primary px-6 py-2.5 shadow-lg shadow-levty-500/20" onClick={onDefineGoal}>
+            🎯 Definir a meta da sprint
+          </button>
+          <button className="text-xs text-slate-400 hover:text-white" onClick={() => setAdding(true)}>
+            ou adicionar mais um card
+          </button>
+        </div>
+      );
+    }
     return (
       <form onSubmit={submit} className="relative flex w-full max-w-sm flex-col items-center gap-3">
         <p className="text-center font-semibold text-white">
