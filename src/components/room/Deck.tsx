@@ -27,9 +27,10 @@ export function DeckBar({
             data-selected={selected === c.value}
             onClick={() => onPick(c.value)}
             aria-label={`Votar ${c.label}`}
-            style={{ ["--sway" as string]: `${-i * 0.27}s` }}
           >
-            <PlayingCard card={c} theme={theme} />
+            <span className="sway" style={{ ["--sway" as string]: `${-i * 0.27}s` }}>
+              <PlayingCard card={c} theme={theme} tilt />
+            </span>
           </button>
         ))}
       </div>

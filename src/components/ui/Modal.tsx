@@ -4,6 +4,10 @@ import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconX } from "./Icons";
 
+// Pilha de modais abertos: o Esc fecha só o de cima
+const stack: number[] = [];
+let nextId = 1;
+
 export function Modal({
   open,
   onClose,
@@ -19,9 +23,14 @@ export function Modal({
 }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const id = nextId++;
+    stack.push(id);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stack[stack.length - 1] === id && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(id), 1);
+    };
   }, [open, onClose]);
 
   if (!open || typeof document === "undefined") return null;

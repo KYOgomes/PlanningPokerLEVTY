@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { displayName } from "@/lib/types";
+import { GENERAL, useChat } from "../chat/ChatProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useTeam } from "../providers/TeamProvider";
 import { useToast } from "../providers/ToastProvider";
@@ -23,6 +24,7 @@ export function InviteModal({
   const { me, members } = useAuth();
   const { online, send } = useTeam();
   const toast = useToast();
+  const chat = useChat();
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const others = members.filter((m) => m.id !== me.id);
 
@@ -79,12 +81,24 @@ export function InviteModal({
         >
           <IconLink size={16} /> Copiar link
         </button>
+        <button
+          className="btn-outline"
+          onClick={async () => {
+            if (await chat.send(window.location.href, GENERAL)) {
+              toast({ title: "Link da sala enviado no chat do time 💬" });
+              onClose();
+              chat.openChat(GENERAL);
+            }
+          }}
+        >
+          💬 Mandar no chat
+        </button>
         <button className="btn-primary" disabled={!invitable.length} onClick={() => invitable.forEach((m) => invite(m.id))}>
           Chamar todos online
         </button>
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Quem estiver online recebe um aviso na hora. Para quem está offline, mande o link.
+        Quem estiver online recebe um aviso na hora. Para quem está offline, mande o link no chat — fica salvo lá.
       </p>
     </Modal>
   );

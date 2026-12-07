@@ -22,9 +22,11 @@ export type TeamEvent =
   | { type: "emoji"; sprintId: string; from: string; to: string; emoji: string }
   | { type: "countdown"; sprintId: string; storyId: string; from: string }
   | { type: "sync"; sprintId: string | null }
-  | { type: "members" };
+  | { type: "members" }
+  /** Só avisa que há mensagem nova; o conteúdo é buscado no banco (respeitando quem pode ler). */
+  | { type: "chat"; from: string; to: string | null };
 
-const EVENTS: TeamEvent["type"][] = ["invite", "emoji", "countdown", "sync", "members"];
+const EVENTS: TeamEvent["type"][] = ["invite", "emoji", "countdown", "sync", "members", "chat"];
 
 type Listener = (e: TeamEvent) => void;
 

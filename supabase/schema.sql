@@ -149,3 +149,8 @@ create trigger members_guard before update on public.members
 grant usage on schema public to authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- Foto de perfil + minichat: veja supabase/migrations/002_chat_e_foto.sql
+-- (para instalação do zero, rode também esse arquivo depois deste).
+-- ---------------------------------------------------------------------

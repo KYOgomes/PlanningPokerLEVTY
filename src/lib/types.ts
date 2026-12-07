@@ -5,6 +5,7 @@ export type Member = {
   user_id: string | null;
   color: string;
   card_theme: string;
+  avatar_url: string | null;
 };
 
 export type Sprint = {
@@ -63,3 +64,12 @@ export function displayName(m: Pick<Member, "nickname" | "full_name"> | null | u
 export function initials(m: Pick<Member, "nickname" | "full_name">) {
   return displayName(m).slice(0, 1).toUpperCase();
 }
+
+export type ChatMessage = {
+  id: string;
+  sender_id: string;
+  /** null = chat geral do time */
+  recipient_id: string | null;
+  body: string;
+  created_at: string;
+};

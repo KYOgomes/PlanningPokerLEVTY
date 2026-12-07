@@ -7,7 +7,6 @@ import type { Sprint } from "@/lib/types";
 import { useAuth } from "../providers/AuthProvider";
 import { useTeam, useTeamEvent } from "../providers/TeamProvider";
 import { nextSprintName, SprintFormModal } from "../SprintFormModal";
-import { LevtyWordmark } from "../ui/Brand";
 import { IconLink, IconSidebar, IconTarget, IconUserPlus, Logo } from "../ui/Icons";
 import { UserMenu } from "../UserMenu";
 import { DeckBar } from "./Deck";
@@ -143,7 +142,6 @@ export function Room({ sprintId }: { sprintId: string }) {
           </div>
         )}
 
-        <LevtyWordmark height={11} className="pointer-events-none fixed bottom-4 left-5 z-0 hidden text-navy-500 lg:inline-block" />
         <main className="flex flex-1 flex-col items-center justify-between gap-6 overflow-y-auto px-2 pt-2 pb-4">
           <div className="flex flex-col items-center gap-2 text-center">
             {sprint.goal && (
