@@ -1,0 +1,415 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Paleta Levty: azul escuro + azul claro */
+  --color-navy-950: #01061a;
+  --color-navy-900: #050d24;
+  --color-navy-850: #0a1430;
+  --color-navy-800: #111c3a;
+  --color-navy-700: #1e2840;
+  --color-navy-600: #2b3a5c;
+  --color-navy-500: #3d4f78;
+  --color-levty-200: #c7dcff;
+  --color-levty-300: #a6c8ff;
+  --color-levty-400: #7fb0ff;
+  --color-levty-500: #5b95f9;
+  --color-levty-600: #3b76e8;
+  --color-levty-700: #2559c4;
+}
+
+html,
+body {
+  background: var(--color-navy-950);
+  color: #e6edf9;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-levty-600);
+  color: white;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-600) transparent;
+}
+
+/* ---------------------------------------------------------------- */
+/* Botões utilitários                                                */
+/* ---------------------------------------------------------------- */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+}
+@utility btn-primary {
+  @apply btn bg-levty-400 text-navy-950 hover:bg-levty-300;
+}
+@utility btn-ghost {
+  @apply btn text-levty-200 hover:bg-navy-800;
+}
+@utility btn-outline {
+  @apply btn border border-navy-600 text-levty-200 hover:border-levty-500 hover:bg-navy-850;
+}
+@utility btn-danger {
+  @apply btn text-rose-300 hover:bg-rose-500/10;
+}
+@utility icon-btn {
+  @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-levty-200 transition hover:bg-navy-800 cursor-pointer;
+}
+@utility input {
+  @apply w-full rounded-lg border border-navy-600 bg-navy-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-levty-400 focus:ring-2 focus:ring-levty-400/20;
+}
+@utility label {
+  @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400;
+}
+@utility panel {
+  @apply rounded-2xl border border-navy-700 bg-navy-900/80;
+}
+
+/* ---------------------------------------------------------------- */
+/* Cartas                                                            */
+/* ---------------------------------------------------------------- */
+.pcard {
+  --w: 64px;
+  --h: 96px;
+  --fs: 1.5rem;
+  width: var(--w);
+  height: var(--h);
+  perspective: 700px;
+  flex-shrink: 0;
+}
+.pcard.sm {
+  --w: 52px;
+  --h: 80px;
+  --fs: 1.25rem;
+}
+.pcard.lg {
+  --w: 84px;
+  --h: 124px;
+  --fs: 2rem;
+}
+.pcard-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.pcard[data-flipped="true"] .pcard-inner {
+  transform: rotateY(180deg);
+}
+.pcard-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pcard-back {
+  transform: rotateY(180deg);
+}
+.pcard-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-weight: 800;
+  font-size: var(--fs);
+}
+.pcard-sub {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  max-width: calc(var(--w) - 8px);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcard-corner {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.75;
+}
+.pcard-corner.tl {
+  top: 5px;
+  left: 6px;
+}
+.pcard-corner.br {
+  bottom: 5px;
+  right: 6px;
+  transform: rotate(180deg);
+}
+.pcard.sm .pcard-corner,
+.pcard.sm .pcard-sub {
+  display: none;
+}
+.pcard-mark {
+  font-size: calc(var(--fs) * 0.9);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+}
+
+/* Tema: Levty (escuro) */
+.theme-levty .pcard-front {
+  background: #0b1530;
+  border: 2px solid var(--color-levty-400);
+  color: var(--color-levty-400);
+}
+.theme-levty .pcard-back {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 6px, transparent 6px 12px),
+    linear-gradient(160deg, #3b76e8, #7fb0ff);
+  border: 2px solid #a6c8ff;
+  color: white;
+}
+
+/* Tema: Clássico (baralho de papel) */
+.theme-classico .pcard-front {
+  background: #fbfaf6;
+  border: 1px solid #d6d3cc;
+  color: #1c1917;
+  box-shadow: inset 0 0 0 3px #fbfaf6, inset 0 0 0 4px #e7e2d8;
+}
+.theme-classico .pcard-corner {
+  color: #b91c1c;
+}
+.theme-classico .pcard-back {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 8px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 8px),
+    #b91c1c;
+  border: 3px solid #fbfaf6;
+  outline: 1px solid #d6d3cc;
+  color: #fbfaf6;
+}
+
+/* Tema: Carnaval */
+.theme-carnaval .pcard-front {
+  background:
+    radial-gradient(circle at 20% 25%, #fde047 0 2px, transparent 3px),
+    radial-gradient(circle at 75% 15%, #4ade80 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 70%, #22d3ee 0 2px, transparent 3px),
+    radial-gradient(circle at 15% 80%, #fb7185 0 2px, transparent 3px),
+    linear-gradient(135deg, #7c3aed, #db2777 55%, #f59e0b);
+  border: 2px solid #fde047;
+  color: white;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+.theme-carnaval .pcard-back {
+  background: repeating-linear-gradient(
+    135deg,
+    #16a34a 0 8px,
+    #facc15 8px 16px,
+    #7c3aed 16px 24px,
+    #ec4899 24px 32px
+  );
+  border: 2px solid white;
+}
+
+/* Tema: Cassino Retrô (pixel + sombra dura) */
+.theme-retro .pcard-face {
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.theme-retro .pcard-front {
+  background: #f3e9d2;
+  border: 3px solid #241629;
+  color: #e0364f;
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 0.12);
+  text-shadow: 2px 2px 0 rgb(36 22 41 / 0.25);
+}
+.theme-retro .pcard-back {
+  background:
+    conic-gradient(#c8323c 25%, #a8232d 0 50%, #c8323c 0 75%, #a8232d 0) 0 0 / 12px 12px;
+  border: 3px solid #241629;
+  box-shadow: inset 0 0 0 3px #f3e9d2;
+  color: #f3e9d2;
+}
+.theme-retro {
+  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 0.45));
+}
+.deck .theme-retro .pcard-inner {
+  animation: retro-sway 3.2s ease-in-out infinite;
+  animation-delay: var(--sway, 0s);
+}
+@keyframes retro-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1.5deg) translateY(-2px);
+  }
+}
+
+/* Tema: Neon */
+.theme-neon .pcard-front {
+  background: #07021a;
+  border: 2px solid #22d3ee;
+  color: #f0abfc;
+  box-shadow: 0 0 12px rgb(34 211 238 / 0.45), inset 0 0 10px rgb(34 211 238 / 0.25);
+  text-shadow: 0 0 8px #e879f9;
+}
+.theme-neon .pcard-back {
+  background:
+    linear-gradient(rgb(232 121 249 / 0.35) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgb(232 121 249 / 0.35) 1px, transparent 1px) 0 0 / 10px 10px,
+    #07021a;
+  border: 2px solid #e879f9;
+  box-shadow: 0 0 12px rgb(232 121 249 / 0.5);
+}
+
+/* Tema: Natal */
+.theme-natal .pcard-front {
+  background: #fffdf7;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  color: #15803d;
+  box-shadow: 0 0 0 3px #dc2626 inset;
+  outline: 2px dashed #dc2626;
+  outline-offset: -7px;
+}
+.theme-natal .pcard-back {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.85) 0 1.5px, transparent 2px) 0 0 / 12px 12px,
+    radial-gradient(circle, rgb(255 255 255 / 0.5) 0 1px, transparent 1.5px) 6px 6px / 12px 12px,
+    #166534;
+  border: 3px solid #dc2626;
+}
+
+/* Carta do baralho (embaixo) */
+.deck-card {
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.deck-card:hover {
+  transform: translateY(-6px);
+}
+.deck-card[data-selected="true"] {
+  transform: translateY(-14px);
+  filter: drop-shadow(0 8px 18px rgb(127 176 255 / 0.45));
+}
+
+/* Lugar vazio na mesa */
+.seat-empty {
+  width: 52px;
+  height: 80px;
+  border-radius: 10px;
+  background: var(--color-navy-700);
+}
+
+/* ---------------------------------------------------------------- */
+/* Animações                                                         */
+/* ---------------------------------------------------------------- */
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-pop {
+  animation: pop 0.38s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes hit {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-6deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(5deg);
+  }
+  60% {
+    transform: translateX(-3px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(2px) rotate(1deg);
+  }
+}
+.seat-hit {
+  animation: hit 0.45s ease;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.animate-toast {
+  animation: toast-in 0.22s ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade {
+  animation: fade-in 0.18s ease-out both;
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.animate-slide {
+  animation: slide-in-right 0.22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard-inner,
+  .deck-card,
+  .animate-pop,
+  .seat-hit,
+  .animate-toast,
+  .animate-slide,
+  .deck .theme-retro .pcard-inner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Cantinhos com o valor só nos temas "de baralho" */
+.theme-levty .pcard-corner,
+.theme-neon .pcard-corner,
+.theme-carnaval .pcard-corner {
+  display: none;
+}

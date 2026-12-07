@@ -1,0 +1,228 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { findCard, type Deck } from "@/lib/decks";
+import { THROWABLES } from "@/lib/themes";
+import { displayName, type Member, type Story, type Vote } from "@/lib/types";
+import { useTeam } from "../providers/TeamProvider";
+import { PlayingCard } from "../ui/PlayingCard";
+import type { RoomActions } from "./useRoom";
+
+type Side = "top" | "bottom" | "left" | "right";
+
+/** Distribui os jogadores ao redor da mesa (eu sempre embaixo). */
+function arrange(players: Member[]): Record<Side, Member[]> {
+  const out: Record<Side, Member[]> = { top: [], bottom: [], left: [], right: [] };
+  const n = players.length;
+  const order: Side[] =
+    n <= 2 ? ["bottom", "top"] : n === 3 ? ["bottom", "top", "top"] : n === 4 ? ["bottom", "top", "left", "right"] : [];
+  players.forEach((p, i) => {
+    const side = order[i] ?? (["bottom", "top", "left", "right"] as Side[])[i % 4];
+    out[side].push(p);
+  });
+  return out;
+}
+
+function Seat({
+  member,
+  vote,
+  revealed,
+  deck,
+  isMe,
+  index,
+  sprintId,
+  meId,
+  side,
+}: {
+  member: Member;
+  vote: Vote | undefined;
+  revealed: boolean;
+  deck: Deck;
+  isMe: boolean;
+  index: number;
+  sprintId: string;
+  meId: string;
+  side: Side;
+}) {
+  const { send } = useTeam();
+  const [picker, setPicker] = useState(false);
+  const card = vote ? findCard(deck, vote.value) : null;
+  const pickerBelow = side === "top";
+
+  return (
+    <div
+      className="group relative flex flex-col items-center gap-2"
+      onMouseLeave={() => setPicker(false)}
+    >
+      {!isMe && (
+        <div
+          className={`absolute left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full border border-navy-600 bg-navy-850/95 p-1 shadow-xl transition ${
+            pickerBelow ? "top-full mt-1" : "bottom-full mb-1"
+          } ${picker ? "visible opacity-100" : "invisible opacity-0 group-hover:visible group-hover:opacity-100"} delay-100`}
+        >
+          {THROWABLES.map((e) => (
+            <button
+              key={e}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-lg transition hover:scale-125 hover:bg-navy-700"
+              title={`Jogar ${e} em ${displayName(member)}`}
+              onClick={() => send({ type: "emoji", sprintId, from: meId, to: member.id, emoji: e })}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
+      <div data-seat={member.id} onClick={() => !isMe && setPicker((p) => !p)} className={isMe ? "" : "cursor-pointer"}>
+        {vote ? (
+          <div className={revealed ? "" : "animate-pop"}>
+            <PlayingCard card={card} theme={member.card_theme} size="sm" faceUp={revealed} delay={index * 90} />
+          </div>
+        ) : (
+          <div className={`seat-empty ${revealed ? "opacity-40" : ""}`} />
+        )}
+      </div>
+      <div className="flex max-w-24 items-center gap-1.5">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: member.color }} />
+        <span className={`truncate text-sm font-semibold ${isMe ? "text-levty-300" : "text-white"}`}>{displayName(member)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function Table({
+  players,
+  meId,
+  sprintId,
+  story,
+  votes,
+  deck,
+  countdown,
+  actions,
+  hasStories,
+  onInvite,
+}: {
+  players: Member[];
+  meId: string;
+  sprintId: string;
+  story: Story | null;
+  votes: Vote[];
+  deck: Deck;
+  countdown: number | null;
+  actions: RoomActions;
+  hasStories: boolean;
+  onInvite: () => void;
+}) {
+  const sides = arrange(players);
+  const revealed = !!story?.revealed && countdown === null;
+  const voteOf = (id: string) => votes.find((v) => v.member_id === id);
+  const seats = (side: Side, vertical = false) => (
+    <div className={`flex ${vertical ? "flex-col" : ""} items-center justify-center gap-6 sm:gap-10`}>
+      {sides[side].map((m) => (
+        <Seat
+          key={m.id}
+          member={m}
+          vote={voteOf(m.id)}
+          revealed={revealed}
+          deck={deck}
+          isMe={m.id === meId}
+          index={players.indexOf(m)}
+          sprintId={sprintId}
+          meId={meId}
+          side={side}
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {players.length === 1 && (
+        <div className="text-center">
+          <p className="text-slate-300">Sozinho por aqui? 😴</p>
+          <button className="font-semibold text-levty-400 hover:text-levty-300" onClick={onInvite}>
+            Chamar o time
+          </button>
+        </div>
+      )}
+      {seats("top")}
+      <div className="flex items-center gap-6 sm:gap-10">
+        {seats("left", true)}
+        <div className="relative flex h-44 w-[min(560px,64vw)] items-center justify-center rounded-[2rem] bg-navy-700 px-6 shadow-[inset_0_2px_0_rgb(255_255_255/.04),0_20px_60px_-20px_rgb(0_0_0/.6)] sm:h-52">
+          <TableCenter story={story} votes={votes} countdown={countdown} actions={actions} hasStories={hasStories} />
+        </div>
+        {seats("right", true)}
+      </div>
+      {seats("bottom")}
+    </div>
+  );
+}
+
+function TableCenter({
+  story,
+  votes,
+  countdown,
+  actions,
+  hasStories,
+}: {
+  story: Story | null;
+  votes: Vote[];
+  countdown: number | null;
+  actions: RoomActions;
+  hasStories: boolean;
+}) {
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (countdown !== null) {
+    return (
+      <span key={countdown} className="animate-pop text-6xl font-black text-levty-300 drop-shadow-[0_0_20px_rgb(127_176_255/.5)]">
+        {countdown}
+      </span>
+    );
+  }
+
+  if (!story) {
+    const submit = async (e: FormEvent) => {
+      e.preventDefault();
+      if (!title.trim()) return;
+      setBusy(true);
+      await actions.addStories([title.trim()], true);
+      setTitle("");
+      setBusy(false);
+    };
+    return (
+      <form onSubmit={submit} className="flex w-full max-w-sm flex-col items-center gap-3">
+        <p className="text-center font-semibold text-white">
+          {hasStories ? "Todos os cards foram estimados! 🎉" : "Qual card vamos estimar?"}
+        </p>
+        <div className="flex w-full gap-2">
+          <input
+            className="input"
+            placeholder="Ex.: LEV-123 Login com Google"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <button className="btn-primary shrink-0" disabled={busy || !title.trim()}>
+            Votar
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  if (story.revealed) {
+    return (
+      <button className="btn-outline px-6 py-3 text-base" onClick={() => actions.newRound()}>
+        Votar de novo
+      </button>
+    );
+  }
+
+  if (!votes.length) return <p className="text-lg font-semibold text-white">Escolham suas cartas!</p>;
+
+  return (
+    <button className="btn-primary px-8 py-3 text-base shadow-lg shadow-levty-500/20" onClick={actions.reveal}>
+      Revelar cartas
+    </button>
+  );
+}

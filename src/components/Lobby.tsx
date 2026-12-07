@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { cardPoints, getDeck } from "@/lib/decks";
+import { getSupabase } from "@/lib/supabase";
+import { displayName, type Sprint } from "@/lib/types";
+import { useAuth } from "./providers/AuthProvider";
+import { useTeam, useTeamEvent } from "./providers/TeamProvider";
+import { nextSprintName, SprintFormModal } from "./SprintFormModal";
+import { TopBar } from "./TopBar";
+import { Avatar } from "./ui/Avatar";
+import { IconPlus } from "./ui/Icons";
+
+type Stats = { points: number; estimated: number; total: number; objDone: number; objTotal: number };
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+function Bar({ value, max }: { value: number; max: number }) {
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-navy-800">
+      <div className={`h-full rounded-full ${pct >= 100 ? "bg-emerald-400" : "bg-levty-400"}`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+type LobbyData = { sprints: Sprint[]; names: Pick<Sprint, "name">[]; stats: Record<string, Stats> };
+
+async function fetchLobby(): Promise<LobbyData> {
+  const sb = getSupabase();
+  const [{ data: s }, { data: names }] = await Promise.all([
+    sb.from("sprints").select("*").eq("status", "active").order("created_at", { ascending: false }),
+    sb.from("sprints").select("name"),
+  ]);
+  const active = (s as Sprint[]) ?? [];
+  const ids = active.map((x) => x.id);
+  const stats: Record<string, Stats> = {};
+  if (ids.length) {
+    const [{ data: st }, { data: ob }] = await Promise.all([
+      sb.from("stories").select("sprint_id, status, final_estimate").in("sprint_id", ids),
+      sb.from("sprint_objectives").select("sprint_id, done").in("sprint_id", ids),
+    ]);
+    for (const id of ids) stats[id] = { points: 0, estimated: 0, total: 0, objDone: 0, objTotal: 0 };
+    st?.forEach((r) => {
+      const x = stats[r.sprint_id];
+      x.total++;
+      if (r.status === "estimated") {
+        x.estimated++;
+        x.points += cardPoints(r.final_estimate) ?? 0;
+      }
+    });
+    ob?.forEach((r) => {
+      const x = stats[r.sprint_id];
+      x.objTotal++;
+      if (r.done) x.objDone++;
+    });
+  }
+  return { sprints: active, names: names ?? [], stats };
+}
+
+export function Lobby() {
+  const { me, members } = useAuth();
+  const { online, setLocation } = useTeam();
+  const [lobby, setLobby] = useState<LobbyData | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => setLocation(null, null), [setLocation]);
+
+  const load = useCallback(() => fetchLobby().then(setLobby), []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchLobby().then((d) => alive && setLobby(d));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useTeamEvent((e) => e.type === "sync" && load());
+
+  const others = members.filter((m) => m.id !== me.id);
+  const sprints = lobby?.sprints ?? null;
+  const stats = lobby?.stats ?? {};
+  const allNames = lobby?.names ?? [];
+
+  return (
+    <div className="min-h-dvh">
+      <TopBar />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white">
+              {greeting()}, {displayName(me)} 👋
+            </h1>
+            <p className="mt-1 text-slate-400">Bora estimar? Escolha uma sprint ou crie uma nova.</p>
+          </div>
+          <button className="btn-primary px-5 py-2.5" onClick={() => setCreating(true)}>
+            <IconPlus size={18} /> Nova sprint
+          </button>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+          <section>
+            <h2 className="label mb-3">Sprints ativas</h2>
+            {!sprints ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[0, 1].map((i) => (
+                  <div key={i} className="panel h-48 animate-pulse" />
+                ))}
+              </div>
+            ) : sprints.length === 0 ? (
+              <button
+                onClick={() => setCreating(true)}
+                className="panel flex w-full flex-col items-center gap-2 border-dashed p-10 text-slate-400 transition hover:border-levty-500 hover:text-white"
+              >
+                <span className="text-4xl">🃏</span>
+                <span className="font-semibold">Nenhuma sprint ativa — criar a primeira</span>
+              </button>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {sprints.map((s) => {
+                  const st = stats[s.id];
+                  const inRoom = members.filter((m) => online[m.id]?.sprintId === s.id);
+                  return (
+                    <Link
+                      key={s.id}
+                      href={`/sprint/${s.id}`}
+                      className="panel group flex flex-col gap-4 p-5 transition hover:-translate-y-0.5 hover:border-levty-500/60 hover:bg-navy-900"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-lg font-bold text-white">{s.name}</h3>
+                          <p className="text-xs text-slate-500">Baralho {getDeck(s.deck).name}</p>
+                        </div>
+                        {inRoom.length > 0 && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="relative flex h-2 w-2">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                            </span>
+                            <div className="flex -space-x-2">
+                              {inRoom.map((m) => (
+                                <Avatar key={m.id} member={m} size={24} />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <p className="line-clamp-2 min-h-10 text-sm text-slate-300">
+                        {s.goal ? `🎯 ${s.goal}` : <span className="text-slate-500">Sem meta definida ainda</span>}
+                      </p>
+                      {st && (
+                        <div className="space-y-2.5">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-slate-400">Pontos</span>
+                              <span className="font-semibold text-white">
+                                {st.points}
+                                {s.target_points ? ` / ${s.target_points}` : ""}
+                              </span>
+                            </div>
+                            <Bar value={st.points} max={s.target_points ?? 0} />
+                          </div>
+                          <div className="flex justify-between text-xs text-slate-400">
+                            <span>
+                              🃏 {st.estimated}/{st.total} cards
+                            </span>
+                            {st.objTotal > 0 && (
+                              <span>
+                                ✅ {st.objDone}/{st.objTotal} objetivos
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      <span className="mt-auto text-sm font-semibold text-levty-400 group-hover:text-levty-300">Entrar na sala →</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <aside>
+            <h2 className="label mb-3">Time</h2>
+            <div className="panel divide-y divide-navy-800">
+              {[me, ...others].map((m) => {
+                const p = online[m.id];
+                const where = !m.user_id
+                  ? "Ainda não criou conta"
+                  : p
+                    ? p.sprintName
+                      ? `Na sala ${p.sprintName}`
+                      : "Online"
+                    : "Offline";
+                return (
+                  <div key={m.id} className="flex items-center gap-3 p-3">
+                    <Avatar member={m} size={36} online={!!p} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-white">
+                        {displayName(m)} {m.id === me.id && <span className="text-xs font-normal text-slate-500">(você)</span>}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">{where}</p>
+                    </div>
+                    {p?.sprintId && m.id !== me.id && (
+                      <Link href={`/sprint/${p.sprintId}`} className="btn-ghost px-2 py-1 text-xs">
+                        Ir junto
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <Link href="/historico" className="btn-outline mt-4 w-full">
+              Ver histórico de sprints
+            </Link>
+          </aside>
+        </div>
+      </main>
+      {creating && <SprintFormModal open onClose={() => setCreating(false)} suggestedName={nextSprintName(allNames)} />}
+    </div>
+  );
+}
