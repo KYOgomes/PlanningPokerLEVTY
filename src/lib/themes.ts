@@ -1,12 +1,12 @@
 export type CardTheme = {
   id: string;
   name: string;
-  /** Símbolo no verso da carta */
+  /** Símbolo no verso da carta ("levty" = monograma V da Levty) */
   mark: string;
 };
 
 export const CARD_THEMES: CardTheme[] = [
-  { id: "levty", name: "Levty Escuro", mark: "♠" },
+  { id: "levty", name: "Levty Escuro", mark: "levty" },
   { id: "classico", name: "Clássico", mark: "♦" },
   { id: "carnaval", name: "Carnaval", mark: "🎭" },
   { id: "retro", name: "Cassino Retrô", mark: "★" },

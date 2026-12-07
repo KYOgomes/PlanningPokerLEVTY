@@ -7,7 +7,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Levty Planning Poker",
-  description: "Planning poker do time Levty",
+  description: "Planning poker do time Levty — estimativas de sprint em tempo real.",
+  openGraph: { title: "Levty Planning Poker", description: "Bora estimar? Entre na sala do time.", siteName: "Levty" },
 };
 
 export const viewport: Viewport = {

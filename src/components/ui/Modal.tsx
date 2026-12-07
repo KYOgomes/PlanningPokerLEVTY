@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { IconX } from "./Icons";
 
 export function Modal({
@@ -23,8 +24,10 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Portal no <body>: se o modal for aberto de dentro de um elemento com
+  // backdrop-blur/transform (ex.: o cabeçalho), o "fixed" ficaria preso nele.
+  return createPortal(
     <div
       className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/70 p-4 pt-[8vh] backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
@@ -38,6 +41,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -10,6 +10,7 @@ import { useTeam, useTeamEvent } from "./providers/TeamProvider";
 import { nextSprintName, SprintFormModal } from "./SprintFormModal";
 import { TopBar } from "./TopBar";
 import { Avatar } from "./ui/Avatar";
+import { LevtyWordmark } from "./ui/Brand";
 import { IconPlus } from "./ui/Icons";
 
 type Stats = { points: number; estimated: number; total: number; objDone: number; objTotal: number };
@@ -220,6 +221,9 @@ export function Lobby() {
           </aside>
         </div>
       </main>
+      <footer className="flex items-center justify-center gap-2 py-8 text-xs text-slate-600">
+        Feito pelo e para o time <LevtyWordmark height={10} className="text-slate-500" /> 💙
+      </footer>
       {creating && <SprintFormModal open onClose={() => setCreating(false)} suggestedName={nextSprintName(allNames)} />}
     </div>
   );

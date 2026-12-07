@@ -5,6 +5,7 @@ import { findCard, type Deck } from "@/lib/decks";
 import { THROWABLES } from "@/lib/themes";
 import { displayName, type Member, type Story, type Vote } from "@/lib/types";
 import { useTeam } from "../providers/TeamProvider";
+import { LevtyWordmark } from "../ui/Brand";
 import { PlayingCard } from "../ui/PlayingCard";
 import type { RoomActions } from "./useRoom";
 
@@ -148,6 +149,10 @@ export function Table({
       <div className="flex items-center gap-6 sm:gap-10">
         {seats("left", true)}
         <div className="relative flex h-44 w-[min(560px,64vw)] items-center justify-center rounded-[2rem] bg-navy-700 px-6 shadow-[inset_0_2px_0_rgb(255_255_255/.04),0_20px_60px_-20px_rgb(0_0_0/.6)] sm:h-52">
+          <LevtyWordmark
+            height={13}
+            className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-white/[.14]"
+          />
           <TableCenter story={story} votes={votes} countdown={countdown} actions={actions} hasStories={hasStories} />
         </div>
         {seats("right", true)}
@@ -191,7 +196,7 @@ function TableCenter({
       setBusy(false);
     };
     return (
-      <form onSubmit={submit} className="flex w-full max-w-sm flex-col items-center gap-3">
+      <form onSubmit={submit} className="relative flex w-full max-w-sm flex-col items-center gap-3">
         <p className="text-center font-semibold text-white">
           {hasStories ? "Todos os cards foram estimados! 🎉" : "Qual card vamos estimar?"}
         </p>

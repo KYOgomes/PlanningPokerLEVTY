@@ -1,5 +1,6 @@
 import type { DeckCard } from "@/lib/decks";
 import { getTheme } from "@/lib/themes";
+import { LevtyMonogram } from "./Brand";
 
 export function PlayingCard({
   card,
@@ -36,7 +37,11 @@ export function PlayingCard({
           )}
         </div>
         <div className="pcard-face pcard-back">
-          <span className="pcard-mark">{t.mark}</span>
+          {t.mark === "levty" ? (
+            <LevtyMonogram height={size === "sm" ? 18 : size === "lg" ? 30 : 22} className="pcard-mark text-white" />
+          ) : (
+            <span className="pcard-mark">{t.mark}</span>
+          )}
         </div>
       </div>
     </div>

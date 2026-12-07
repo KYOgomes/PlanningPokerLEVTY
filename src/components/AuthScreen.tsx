@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { LevtyWordmark } from "./ui/Brand";
 import { Logo } from "./ui/Icons";
 
 type Available = { id: string; full_name: string; color: string };
@@ -14,8 +15,11 @@ export function AuthScreen() {
       <div className="animate-pop panel relative w-full max-w-sm bg-navy-900/90 p-7 backdrop-blur">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <Logo size={48} />
-          <h1 className="text-xl font-bold text-white">Levty Planning Poker</h1>
-          <p className="text-sm text-slate-400">Estimativas do time, sem enrolação.</p>
+          <h1 className="text-xl font-bold text-white">Planning Poker</h1>
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span>by</span>
+            <LevtyWordmark height={13} className="text-levty-400" />
+          </div>
         </div>
         <div className="mb-5 grid grid-cols-2 rounded-lg bg-navy-950 p-1 text-sm font-semibold">
           {(["login", "signup"] as const).map((m) => (
@@ -30,6 +34,9 @@ export function AuthScreen() {
         </div>
         {mode === "login" ? <LoginForm /> : <SignupForm onDone={() => setMode("login")} />}
       </div>
+      <p className="absolute bottom-5 flex items-center gap-2 text-xs text-slate-600">
+        Uso interno do time <LevtyWordmark height={10} className="text-slate-500" />
+      </p>
     </main>
   );
 }

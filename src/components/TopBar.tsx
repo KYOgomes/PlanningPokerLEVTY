@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LevtyWordmark } from "./ui/Brand";
 import { Logo } from "./ui/Icons";
 import { UserMenu } from "./UserMenu";
 
@@ -24,6 +25,8 @@ export function TopBar() {
           <Link href="/" className="flex items-center gap-2.5">
             <Logo size={34} />
             <span className="hidden text-lg font-bold text-white sm:inline">Planning Poker</span>
+            <span className="hidden h-5 w-px bg-navy-600 sm:inline-block" />
+            <LevtyWordmark height={12} className="hidden text-slate-400 sm:inline-block" />
           </Link>
           <nav className="flex gap-1">
             {link("/", "Sprints")}
