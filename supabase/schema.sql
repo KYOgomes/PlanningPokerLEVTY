@@ -140,3 +140,12 @@ end $$;
 drop trigger if exists members_guard on public.members;
 create trigger members_guard before update on public.members
   for each row execute function public.members_guard();
+
+-- ---------------------------------------------------------------------
+-- Permissões da API. Projetos novos do Supabase não liberam sozinhos as
+-- tabelas criadas por SQL; sem isto dá "permission denied for table".
+-- (A RLS acima continua valendo: só usuários logados acessam os dados.)
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated, service_role;
