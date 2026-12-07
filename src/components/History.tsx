@@ -8,6 +8,7 @@ import { displayName, type Member, type Objective, type Sprint, type Story, type
 import { useAuth } from "./providers/AuthProvider";
 import { useTeam, useTeamEvent } from "./providers/TeamProvider";
 import { TopBar } from "./TopBar";
+import { EmojiText } from "./ui/Emoji";
 import { IconCheck, IconChevronDown, IconDownload, IconSearch } from "./ui/Icons";
 
 type Data = { sprints: Sprint[]; stories: Story[]; votes: Vote[]; objectives: Objective[] };
@@ -349,7 +350,7 @@ function StoryRow({
               title={m.full_name}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: m.color }} />
-              {displayName(m)}: <b className="text-white">{v ? findCard(deck, v.value)?.label : "–"}</b>
+              {displayName(m)}: <b className="text-white">{v ? <EmojiText text={findCard(deck, v.value)?.label} /> : "–"}</b>
             </span>
           );
         })}
@@ -359,7 +360,7 @@ function StoryRow({
           story.status === "estimated" ? "bg-levty-400/15 text-levty-300" : "bg-navy-800 text-slate-500"
         }`}
       >
-        {story.status === "estimated" ? estimateLabel(deck, story.final_estimate) : "pendente"}
+        {story.status === "estimated" ? <EmojiText text={estimateLabel(deck, story.final_estimate)} /> : "pendente"}
       </span>
     </div>
   );

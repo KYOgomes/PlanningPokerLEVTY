@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { findCard, type Deck } from "@/lib/decks";
 import { THROWABLES } from "@/lib/themes";
+import { Emoji } from "../ui/Emoji";
 import { displayName, type Member, type Story, type Vote } from "@/lib/types";
 import { useTeam } from "../providers/TeamProvider";
 import { LevtyWordmark } from "../ui/Brand";
@@ -68,7 +69,7 @@ function Seat({
               title={`Jogar ${e} em ${displayName(member)}`}
               onClick={() => send({ type: "emoji", sprintId, from: meId, to: member.id, emoji: e })}
             >
-              {e}
+              <Emoji char={e} size="22px" />
             </button>
           ))}
         </div>

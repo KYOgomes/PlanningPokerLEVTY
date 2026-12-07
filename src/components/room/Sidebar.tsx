@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { cardPoints, estimateLabel, type Deck } from "@/lib/decks";
 import type { Objective, Sprint, Story } from "@/lib/types";
+import { EmojiText } from "../ui/Emoji";
 import { IconCheck, IconEdit, IconLink, IconPlay, IconPlus, IconTrash, IconX } from "../ui/Icons";
 import type { RoomActions } from "./useRoom";
 
@@ -205,7 +206,7 @@ function StoryItem({ story, current, deck, actions }: { story: Story; current: b
       </div>
       {story.status === "estimated" && (
         <span className="rounded-lg bg-levty-400/15 px-2 py-1 text-sm font-bold whitespace-nowrap text-levty-300">
-          {estimateLabel(deck, story.final_estimate)}
+          <EmojiText text={estimateLabel(deck, story.final_estimate)} />
         </span>
       )}
       <div className="flex gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">

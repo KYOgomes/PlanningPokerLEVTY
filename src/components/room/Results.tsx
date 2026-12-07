@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { cardPoints, findCard, type Deck } from "@/lib/decks";
 import type { Member, Vote } from "@/lib/types";
 import { Avatar } from "../ui/Avatar";
+import { EmojiText } from "../ui/Emoji";
 import { PlayingCard } from "../ui/PlayingCard";
 
 export function summarize(votes: Vote[]) {
@@ -95,12 +96,12 @@ export function Results({
               }`}
               title={c.sub}
             >
-              {c.label}
+              <EmojiText text={c.label} />
             </button>
           ))}
         </div>
         <button className="btn-primary mt-1 w-full" disabled={!choice || saving} onClick={() => choice && onSave(choice)}>
-          {saving ? "Salvando…" : choice ? `Salvar ${findCard(deck, choice)?.label} e ir pro próximo` : "Escolha a estimativa"}
+          {saving ? "Salvando…" : choice ? <EmojiText text={`Salvar ${findCard(deck, choice)?.label} e ir pro próximo`} /> : "Escolha a estimativa"}
         </button>
       </div>
     </div>

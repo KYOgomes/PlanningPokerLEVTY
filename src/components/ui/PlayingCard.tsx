@@ -4,6 +4,7 @@ import type { PointerEvent } from "react";
 import type { DeckCard } from "@/lib/decks";
 import { getTheme } from "@/lib/themes";
 import { LevtyMonogram } from "./Brand";
+import { EmojiText } from "./Emoji";
 
 const SUITS = ["♠", "♥", "♣", "♦"] as const;
 
@@ -65,16 +66,18 @@ export function PlayingCard({
           {card && (
             <>
               <span className="pcard-corner tl">
-                {corner}
+                <EmojiText text={corner} />
                 <span className="pcard-suit">{suit}</span>
               </span>
               <span className="pcard-center">
-                <span className="pcard-value">{card.label}</span>
+                <span className="pcard-value">
+                  <EmojiText text={card.label} size="1.45em" />
+                </span>
                 <span className="pcard-pip">{suit}</span>
                 {card.sub && <span className="pcard-sub">{card.sub}</span>}
               </span>
               <span className="pcard-corner br">
-                {corner}
+                <EmojiText text={corner} />
                 <span className="pcard-suit">{suit}</span>
               </span>
             </>

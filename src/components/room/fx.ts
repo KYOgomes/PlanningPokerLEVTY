@@ -1,5 +1,7 @@
 "use client";
 
+import { emojiSrc } from "@/lib/emoji";
+
 /** Efeitos visuais leves: tudo direto no DOM + Web Animations API (sem re-render do React). */
 
 function layer() {
@@ -33,8 +35,13 @@ export function throwEmoji(emoji: string, fromId: string, toId: string) {
         y: window.innerHeight * (0.3 + Math.random() * 0.4),
       };
 
-  const el = document.createElement("span");
-  el.textContent = emoji;
+  const src = emojiSrc(emoji);
+  const el = document.createElement(src ? "img" : "span");
+  if (el instanceof HTMLImageElement && src) {
+    el.src = src;
+    el.alt = emoji;
+    el.width = el.height = 34;
+  } else el.textContent = emoji;
   el.style.cssText = `position:absolute;left:0;top:0;font-size:34px;line-height:1;will-change:transform;filter:drop-shadow(0 4px 6px rgb(0 0 0 / .4))`;
   layer().appendChild(el);
 
