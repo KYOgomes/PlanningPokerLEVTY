@@ -152,5 +152,6 @@ alter default privileges in schema public grant select, insert, update, delete o
 
 -- ---------------------------------------------------------------------
 -- Foto de perfil + minichat: veja supabase/migrations/002_chat_e_foto.sql
--- (para instalação do zero, rode também esse arquivo depois deste).
+-- Excluir sprint (só o Caio): veja supabase/migrations/003_excluir_sprint.sql
+-- (para instalação do zero, rode também esses arquivos, nessa ordem, depois deste).
 -- ---------------------------------------------------------------------

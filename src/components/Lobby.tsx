@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cardPoints, getDeck } from "@/lib/decks";
 import { getSupabase } from "@/lib/supabase";
-import { displayName, type Sprint } from "@/lib/types";
+import { displayName, isAdmin, type Sprint } from "@/lib/types";
 import { useAuth } from "./providers/AuthProvider";
 import { useTeam, useTeamEvent } from "./providers/TeamProvider";
 import { nextSprintName, SprintFormModal } from "./SprintFormModal";
 import { TopBar } from "./TopBar";
 import { Avatar } from "./ui/Avatar";
-import { IconPlus } from "./ui/Icons";
+import { DeleteSprintModal } from "./DeleteSprintModal";
+import { IconPlus, IconTrash } from "./ui/Icons";
 
 type Stats = { points: number; estimated: number; total: number; objDone: number; objTotal: number };
 
@@ -67,6 +68,7 @@ export function Lobby() {
   const { online, setLocation } = useTeam();
   const [lobby, setLobby] = useState<LobbyData | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<Sprint | null>(null);
 
   useEffect(() => setLocation(null, null), [setLocation]);
 
@@ -135,19 +137,36 @@ export function Lobby() {
                           <h3 className="truncate text-lg font-bold text-white">{s.name}</h3>
                           <p className="text-xs text-slate-500">Baralho {getDeck(s.deck).name}</p>
                         </div>
-                        {inRoom.length > 0 && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="relative flex h-2 w-2">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                            </span>
-                            <div className="flex -space-x-2">
-                              {inRoom.map((m) => (
-                                <Avatar key={m.id} member={m} size={24} />
-                              ))}
+                        <div className="flex shrink-0 items-center gap-2">
+                          {inRoom.length > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="relative flex h-2 w-2">
+                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                              </span>
+                              <div className="flex -space-x-2">
+                                {inRoom.map((m) => (
+                                  <Avatar key={m.id} member={m} size={24} />
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                          {isAdmin(me) && (
+                            <button
+                              type="button"
+                              title="Excluir sprint"
+                              aria-label={`Excluir ${s.name}`}
+                              className="rounded-lg p-1.5 text-slate-500 opacity-0 transition group-hover:opacity-100 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:opacity-100 max-sm:opacity-100"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setDeleting(s);
+                              }}
+                            >
+                              <IconTrash size={16} />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <p className="line-clamp-2 min-h-10 text-sm text-slate-300">
                         {s.goal ? `🎯 ${s.goal}` : <span className="text-slate-500">Sem meta definida ainda</span>}
@@ -224,6 +243,7 @@ export function Lobby() {
         Feito para o time <span className="font-bold tracking-wide text-slate-400">TUPINAMBÁ</span> 🏹
       </footer>
       {creating && <SprintFormModal open onClose={() => setCreating(false)} suggestedName={nextSprintName(allNames)} />}
+      {deleting && <DeleteSprintModal sprint={deleting} onClose={() => setDeleting(null)} onDeleted={load} />}
     </div>
   );
 }

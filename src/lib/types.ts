@@ -56,6 +56,10 @@ export type Vote = {
   created_at: string;
 };
 
+/** Único usuário que pode excluir sprints (o banco garante a mesma regra — migração 003). */
+export const ADMIN_FULL_NAME = "Caio Gomes";
+export const isAdmin = (m: Pick<Member, "full_name"> | null | undefined) => m?.full_name === ADMIN_FULL_NAME;
+
 export function displayName(m: Pick<Member, "nickname" | "full_name"> | null | undefined) {
   if (!m) return "?";
   return m.nickname?.trim() || m.full_name.split(" ")[0];

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getDeck } from "@/lib/decks";
-import type { Sprint } from "@/lib/types";
+import { isAdmin, type Sprint } from "@/lib/types";
 import { useAuth } from "../providers/AuthProvider";
 import { useTeam, useTeamEvent } from "../providers/TeamProvider";
+import { DeleteSprintModal } from "../DeleteSprintModal";
 import { nextSprintName, SprintFormModal } from "../SprintFormModal";
 import { IconLink, IconSidebar, IconTarget, IconUserPlus, Logo } from "../ui/Icons";
 import { UserMenu } from "../UserMenu";
@@ -23,12 +25,14 @@ export function Room({ sprintId }: { sprintId: string }) {
   const { me, members } = useAuth();
   const { online, setLocation } = useTeam();
   const { data, notFound, story, roundVotes, actions } = useRoom(sprintId);
+  const router = useRouter();
 
   const [sidebar, setSidebar] = useState<SidebarTab | null>(() =>
     typeof window !== "undefined" && window.innerWidth >= 1280 ? "cards" : null,
   );
   const [invite, setInvite] = useState(false);
   const [editSprint, setEditSprint] = useState(false);
+  const [deleteSprint, setDeleteSprint] = useState(false);
   const [newSprintFrom, setNewSprintFrom] = useState<Sprint[] | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -225,11 +229,15 @@ export function Room({ sprintId }: { sprintId: string }) {
           deck={deck}
           actions={actions}
           onEditSprint={() => setEditSprint(true)}
+          onDeleteSprint={isAdmin(me) ? () => setDeleteSprint(true) : undefined}
         />
       )}
 
       {invite && <InviteModal open onClose={() => setInvite(false)} sprintId={sprintId} sprintName={sprint.name} />}
       {editSprint && <SprintFormModal open onClose={() => setEditSprint(false)} sprint={sprint} />}
+      {deleteSprint && (
+        <DeleteSprintModal sprint={sprint} onClose={() => setDeleteSprint(false)} onDeleted={() => router.push("/")} />
+      )}
       {newSprintFrom && (
         <SprintFormModal open onClose={() => setNewSprintFrom(null)} suggestedName={nextSprintName(newSprintFrom)} />
       )}

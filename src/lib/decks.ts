@@ -16,10 +16,8 @@ export type Deck = {
   cards: DeckCard[];
 };
 
-const extras: DeckCard[] = [
-  { value: "?", label: "?", sub: "Sei lá", points: null },
-  { value: "coffee", label: "☕", sub: "Pausa", points: null },
-];
+const coffee: DeckCard = { value: "coffee", label: "☕", sub: "Pausa", points: null };
+const extras: DeckCard[] = [{ value: "?", label: "?", sub: "Sei lá", points: null }, coffee];
 
 const n = (v: number, label?: string, sub?: string): DeckCard => ({
   value: String(v),
@@ -32,8 +30,8 @@ export const DECKS: Deck[] = [
   {
     id: "fibonacci",
     name: "Fibonacci",
-    description: "O clássico: 0, 1, 2, 3, 5, 8, 13…",
-    cards: [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89].map((v) => n(v)).concat(extras),
+    description: "O clássico: 1, 2, 3, 5, 8, 13 e ☕",
+    cards: [1, 2, 3, 5, 8, 13].map((v) => n(v)).concat(coffee),
   },
   {
     id: "bichos",

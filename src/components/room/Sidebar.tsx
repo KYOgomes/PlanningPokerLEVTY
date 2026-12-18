@@ -23,6 +23,7 @@ export function Sidebar({
   deck,
   actions,
   onEditSprint,
+  onDeleteSprint,
 }: {
   tab: SidebarTab;
   setTab: (t: SidebarTab) => void;
@@ -33,6 +34,7 @@ export function Sidebar({
   deck: Deck;
   actions: RoomActions;
   onEditSprint: () => void;
+  onDeleteSprint?: () => void;
 }) {
   return (
     <aside className="animate-slide fixed inset-y-0 right-0 z-30 flex w-full max-w-[380px] flex-col border-l border-navy-700 bg-navy-900 shadow-2xl shadow-black/50 lg:static lg:z-auto lg:shadow-none">
@@ -61,7 +63,14 @@ export function Sidebar({
         {tab === "cards" ? (
           <CardsTab sprint={sprint} stories={stories} deck={deck} actions={actions} />
         ) : (
-          <MetaTab sprint={sprint} stories={stories} objectives={objectives} actions={actions} onEditSprint={onEditSprint} />
+          <MetaTab
+            sprint={sprint}
+            stories={stories}
+            objectives={objectives}
+            actions={actions}
+            onEditSprint={onEditSprint}
+            onDeleteSprint={onDeleteSprint}
+          />
         )}
       </div>
     </aside>
@@ -266,12 +275,15 @@ function MetaTab({
   objectives,
   actions,
   onEditSprint,
+  onDeleteSprint,
 }: {
   sprint: Sprint;
   stories: Story[];
   objectives: Objective[];
   actions: RoomActions;
   onEditSprint: () => void;
+  /** Só vem preenchido para o admin (quem pode excluir sprints) */
+  onDeleteSprint?: () => void;
 }) {
   const [goal, setGoal] = useState(sprint.goal ?? "");
   const [syncedGoal, setSyncedGoal] = useState(sprint.goal);
@@ -403,6 +415,11 @@ function MetaTab({
         ) : (
           <button className="btn-ghost w-full" onClick={() => actions.updateSprint({ status: "active", closed_at: null })}>
             Reabrir sprint
+          </button>
+        )}
+        {onDeleteSprint && sprint.status === "active" && (
+          <button className="btn-danger w-full" onClick={onDeleteSprint}>
+            <IconTrash size={16} /> Excluir sprint
           </button>
         )}
       </section>
