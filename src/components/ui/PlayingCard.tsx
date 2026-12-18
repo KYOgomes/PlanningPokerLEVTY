@@ -15,6 +15,12 @@ function suitOf(value: string) {
   return SUITS[h % 4];
 }
 
+/** O que a carta "vale": os pontos, ☕ no café, ou o próprio rótulo (ex.: "?"). */
+function equivOf(card: DeckCard) {
+  if (card.points != null) return String(card.points);
+  return card.value === "coffee" ? "☕" : card.label;
+}
+
 /** Inclinação 3D + brilho seguindo o ponteiro (só mexe em variáveis CSS, sem re-render). */
 function onTilt(e: PointerEvent<HTMLDivElement>) {
   const el = e.currentTarget;
@@ -48,7 +54,9 @@ export function PlayingCard({
   tilt?: boolean;
 }) {
   const t = getTheme(theme);
-  const corner = card ? (card.points != null && card.label !== String(card.points) ? card.points : card.label) : "";
+  const corner = card ? equivOf(card) : "";
+  // carta com figura (Pokémon, bichos…): mostra o valor pequeno no canto superior direito
+  const showBadge = !!card && (!!card.image || card.label !== corner);
   const suit = card ? suitOf(card.value) : "♠";
   const red = suit === "♥" || suit === "♦";
   const monoSize = { sm: 18, md: 22, lg: 30, xl: 42 }[size];
@@ -71,6 +79,11 @@ export function PlayingCard({
             <PokemonFace card={card} />
           ) : card && (
             <>
+              {showBadge && (
+                <span className="pcard-badge" title={`Vale ${corner}`}>
+                  <EmojiText text={corner} size="1em" />
+                </span>
+              )}
               <span className="pcard-corner tl">
                 <EmojiText text={corner} />
                 <span className="pcard-suit">{suit}</span>
@@ -145,6 +158,11 @@ function PokemonFace({ card }: { card: DeckCard }) {
         </span>
         <span className="pk-hp">
           {card.points != null && !isNumber && card.points}
+          {card.points == null && card.label !== equivOf(card) && (
+            <span className="pk-coffee" title={`Vale ${equivOf(card)}`}>
+              <EmojiText text={equivOf(card)} size="1em" />
+            </span>
+          )}
           {type && (
             <span className="pk-energy" title={`Tipo ${type.name}`}>
               <EmojiText text={type.icon} size="1em" />

@@ -133,6 +133,43 @@ body {
   font-weight: 800;
   font-size: var(--fs);
 }
+/* valor pequeno no canto superior direito (cartas com figura em vez de número) */
+.pcard-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--w) * 0.26);
+  height: calc(var(--w) * 0.26);
+  padding: 0 3px;
+  border-radius: 999px;
+  font-size: calc(var(--w) * 0.15);
+  font-weight: 800;
+  line-height: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+}
+.pcard.xl .pcard-badge {
+  top: 7px;
+  right: 7px;
+}
+/* temas com cantos de baralho já mostram o valor no canto */
+.theme-classico .pcard-badge,
+.theme-retro .pcard-badge,
+.theme-natal .pcard-badge {
+  display: none;
+}
+.pcard.sm.theme-classico .pcard-badge,
+.pcard.sm.theme-retro .pcard-badge,
+.pcard.sm.theme-natal .pcard-badge {
+  display: inline-flex;
+}
+.pk-coffee {
+  font-size: 0.8em;
+}
 /* personagem (ex.: Pokémon) no lugar do emoji, em qualquer tema */
 .pcard-img {
   display: block;
