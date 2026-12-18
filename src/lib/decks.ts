@@ -7,6 +7,8 @@ export type DeckCard = {
   sub?: string;
   /** Pontos usados na média / soma (null = não conta) */
   points: number | null;
+  /** Cor de fundo da carta no tema Pokémon (cor do "tipo") */
+  tint?: string;
 };
 
 export type Deck = {
@@ -44,6 +46,20 @@ export const DECKS: Deck[] = [
       n(5, "🦒", "Girafa"),
       n(8, "🐘", "Elefante"),
       ...extras,
+    ],
+  },
+  {
+    id: "pokemon",
+    name: "Pokémon",
+    description: "De Charmander a Mega Rayquaza (e Magikarp no café) ⚡",
+    cards: [
+      { ...n(1, "🦎", "Charmander"), tint: "#fb923c" },
+      { ...n(2, "🐸", "Ivysaur"), tint: "#4ade80" },
+      { ...n(3, "🐢", "Blastoise"), tint: "#60a5fa" },
+      { ...n(5, "🦖", "Tyranitar"), tint: "#a3a07a" },
+      { ...n(8, "🐱", "Mew"), tint: "#f9a8d4" },
+      { ...n(13, "🐉", "Mega Rayquaza"), tint: "#34d399" },
+      { value: "coffee", label: "🐟", sub: "Magikarp", points: null, tint: "#fca5a5" },
     ],
   },
   {

@@ -595,6 +595,83 @@ body {
   }
 }
 
+/* Tema: Pokémon — carta colecionável: moldura amarela, fundo na cor do tipo, verso de Pokébola */
+.theme-pokemon .pcard-face {
+  border-radius: 8px;
+}
+.theme-pokemon .pcard-front {
+  --t: var(--tint, #cbd5e1);
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(255 255 255 / 0.75), transparent 62%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 7px),
+    linear-gradient(165deg, color-mix(in srgb, var(--t) 45%, white), var(--t));
+  border: 4px solid #f5c842;
+  box-shadow:
+    inset 0 0 0 1.5px rgb(120 80 0 / 0.35),
+    0 0 0 1px #b8901c;
+  color: #1e1b2e;
+}
+.pcard.xl.theme-pokemon .pcard-front {
+  border-width: 7px;
+}
+.theme-pokemon .pcard-corner.tl {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 1px;
+  color: #b91c1c;
+  font-weight: 900;
+}
+.theme-pokemon .pcard-corner.tl::before {
+  content: "PTS";
+  font-size: 0.6em;
+  margin-right: 1px;
+}
+.theme-pokemon .pcard-front[data-pts="false"] .pcard-corner.tl::before {
+  content: none;
+}
+.theme-pokemon .pcard-suit {
+  display: none;
+}
+.theme-pokemon .pcard-front .pcard-shine {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgb(255 0 128 / 0.35),
+    rgb(255 230 0 / 0.35),
+    rgb(0 255 200 / 0.35),
+    rgb(80 120 255 / 0.35),
+    transparent 80%
+  );
+  background-size: 250% 100%;
+  background-position: var(--mx, 50%) 0;
+  mix-blend-mode: color-dodge;
+}
+.theme-pokemon .pcard-sub {
+  opacity: 1;
+  color: #1e1b2e;
+  background: rgb(255 255 255 / 0.55);
+  border-radius: 6px;
+  padding: 1px 4px;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.theme-pokemon .pcard-value {
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25));
+}
+.theme-pokemon .pcard-back {
+  background:
+    radial-gradient(circle at 50% 50%, #f8fafc 0 9%, #1f2937 9% 14%, #f8fafc 14% 17%, #1f2937 17% 20%, transparent 20%),
+    linear-gradient(to bottom, #e3350d 0 46%, #1f2937 46% 54%, #f8fafc 54%);
+  border: 3px solid #1f2937;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.15);
+}
+.theme-pokemon .pcard-back .pcard-mark {
+  display: none;
+}
+
 /* "digitando…" */
 .typing-dots {
   display: inline-flex;

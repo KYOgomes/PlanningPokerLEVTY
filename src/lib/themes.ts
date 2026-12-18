@@ -12,6 +12,7 @@ export const CARD_THEMES: CardTheme[] = [
   { id: "retro", name: "Cassino Retrô", mark: "★" },
   { id: "neon", name: "Neon", mark: "⚡" },
   { id: "natal", name: "Natal", mark: "🎄" },
+  { id: "pokemon", name: "Pokémon", mark: "" },
 ];
 
 export function getTheme(id: string | null | undefined): CardTheme {

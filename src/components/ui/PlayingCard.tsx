@@ -57,12 +57,12 @@ export function PlayingCard({
     <div
       className={`pcard ${size} theme-${t.id} ${tilt ? "tilt" : ""}`}
       data-flipped={!faceUp}
-      style={{ ["--delay" as string]: `${delay}ms` }}
+      style={{ ["--delay" as string]: `${delay}ms`, ...(card?.tint ? { ["--tint" as string]: card.tint } : {}) }}
       onPointerMove={tilt ? onTilt : undefined}
       onPointerLeave={tilt ? onTiltEnd : undefined}
     >
       <div className="pcard-inner">
-        <div className="pcard-face pcard-front" data-red={red}>
+        <div className="pcard-face pcard-front" data-red={red} data-pts={card?.points != null}>
           {card && (
             <>
               <span className="pcard-corner tl">

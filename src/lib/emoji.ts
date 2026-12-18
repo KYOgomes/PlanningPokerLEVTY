@@ -38,6 +38,13 @@ const FILES: Record<string, string> = {
   "🩴": "sandal",
   "🤡": "clown",
   "🥚": "egg",
+  "🦎": "lizard",
+  "🐸": "frog",
+  "🐢": "turtle",
+  "🦖": "trex",
+  "🐱": "cat",
+  "🐉": "dragon",
+  "🐟": "fish",
 };
 
 const strip = (s: string) => s.replace(/️/g, "");
