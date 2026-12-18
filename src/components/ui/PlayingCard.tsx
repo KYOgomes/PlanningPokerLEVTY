@@ -63,7 +63,9 @@ export function PlayingCard({
     >
       <div className="pcard-inner">
         <div className="pcard-face pcard-front" data-red={red} data-pts={card?.points != null}>
-          {card && (
+          {card && t.id === "pokemon" ? (
+            <PokemonFace card={card} />
+          ) : card && (
             <>
               <span className="pcard-corner tl">
                 <EmojiText text={corner} />
@@ -93,6 +95,35 @@ export function PlayingCard({
           <span className="pcard-shine" />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Frente estilo carta colecionável: nome e pontos no topo, janela de arte, frase no pé. */
+function PokemonFace({ card }: { card: DeckCard }) {
+  let h = 0;
+  for (const ch of card.value) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
+  const isNumber = card.points != null && card.label === String(card.points);
+  return (
+    <div className="pk">
+      <div className="pk-top">
+        <span className="pk-name">{card.sub ?? (isNumber ? "Estimativa" : "")}</span>
+        {card.points != null && !isNumber && <span className="pk-hp">{card.points}</span>}
+      </div>
+      <div
+        className="pk-art"
+        style={{ ["--pk-x" as string]: `${h % 101}%`, ["--pk-y" as string]: `${(h >> 7) % 101}%` }}
+      >
+        <span className="pk-figure">
+          {card.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- imagem estática pequena
+            <img src={card.image} alt={card.sub ?? card.label} draggable={false} />
+          ) : (
+            <EmojiText text={card.label} size="1em" />
+          )}
+        </span>
+      </div>
+      {card.flavor && <p className="pk-flavor">{card.flavor}</p>}
     </div>
   );
 }

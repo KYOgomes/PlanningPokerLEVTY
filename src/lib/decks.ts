@@ -9,6 +9,10 @@ export type DeckCard = {
   points: number | null;
   /** Cor de fundo da carta no tema Pokémon (cor do "tipo") */
   tint?: string;
+  /** Frase curta no pé da carta (tema Pokémon) */
+  flavor?: string;
+  /** Imagem do personagem no lugar do emoji (ex.: "/pokemon/charmander.png") */
+  image?: string;
 };
 
 export type Deck = {
@@ -53,13 +57,21 @@ export const DECKS: Deck[] = [
     name: "Pokémon",
     description: "De Charmander a Mega Rayquaza (e Magikarp no café) ⚡",
     cards: [
-      { ...n(1, "🦎", "Charmander"), tint: "#fb923c" },
-      { ...n(2, "🐸", "Ivysaur"), tint: "#4ade80" },
-      { ...n(3, "🐢", "Blastoise"), tint: "#60a5fa" },
-      { ...n(5, "🦖", "Tyranitar"), tint: "#a3a07a" },
-      { ...n(8, "🐱", "Mew"), tint: "#f9a8d4" },
-      { ...n(13, "🐉", "Mega Rayquaza"), tint: "#34d399" },
-      { value: "coffee", label: "🐟", sub: "Magikarp", points: null, tint: "#fca5a5" },
+      { ...n(1, "🦎", "Charmander"), tint: "#fb923c", flavor: "Pequena, mas pega fogo se ninguém olhar." },
+      { ...n(2, "🐸", "Ivysaur"), tint: "#4ade80", flavor: "Já cresceu um pouco, ainda sai rapidinho." },
+      { ...n(3, "🐢", "Blastoise"), tint: "#60a5fa", flavor: "Casca dura: pede um pouco de atenção." },
+      { ...n(5, "🦖", "Tyranitar"), tint: "#a3a07a", flavor: "Pesada. Vale quebrar em pedaços menores?" },
+      { ...n(8, "🐱", "Mew"), tint: "#f9a8d4", flavor: "Misteriosa: ninguém sabe o que tem dentro." },
+      { ...n(13, "🐉", "Mega Rayquaza"), tint: "#34d399", flavor: "Lendária. Se aparecer, chame o time todo." },
+      {
+        value: "coffee",
+        label: "🐟",
+        sub: "Magikarp",
+        points: null,
+        tint: "#fca5a5",
+       
+        flavor: "Splash! Não faz nada… hora do café ☕",
+      },
     ],
   },
   {
