@@ -73,8 +73,7 @@ export const DECKS: Deck[] = [
       { ...n(2, "🐸", "Ivysaur"), ptype: "planta", image: "/pokemon/ivysaur.webp", flavor: "Já cresceu um pouco, ainda sai rapidinho." },
       { ...n(3, "🐢", "Blastoise"), ptype: "agua", image: "/pokemon/blastoise.webp", flavor: "Casca dura: pede um pouco de atenção." },
       { ...n(5, "🦖", "Tyranitar"), ptype: "pedra", image: "/pokemon/tyranitar.webp", flavor: "Pesada. Vale quebrar em pedaços menores?" },
-      // sem imagem ainda: usa o emoji até chegar o mew.png
-      { ...n(8, "🐱", "Mew"), ptype: "psiquico", flavor: "Misteriosa: ninguém sabe o que tem dentro." },
+      { ...n(8, "🐱", "Mew"), ptype: "psiquico", image: "/pokemon/mew.webp", flavor: "Misteriosa: ninguém sabe o que tem dentro." },
       { ...n(13, "🐉", "Mega Rayquaza"), ptype: "dragao", image: "/pokemon/mega-rayquaza.webp", flavor: "Lendária. Se aparecer, chame o time todo." },
       {
         value: "coffee",

@@ -85,7 +85,18 @@ export function PlayingCard({
                   )}
                 </span>
                 <span className="pcard-pip">{suit}</span>
-                {card.sub && <span className="pcard-sub">{card.sub}</span>}
+                {card.sub && (
+                  <span className="pcard-sub" title={card.sub}>
+                    {card.sub.startsWith("Mega ") ? (
+                      <>
+                        <span className="pcard-sub-mega">Mega</span>
+                        {card.sub.slice(5)}
+                      </>
+                    ) : (
+                      card.sub
+                    )}
+                  </span>
+                )}
               </span>
               <span className="pcard-corner br">
                 <EmojiText text={corner} />

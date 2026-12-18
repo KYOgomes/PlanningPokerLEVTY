@@ -154,6 +154,13 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* "Mega" pequeno em cima e o nome embaixo (ex.: Mega Rayquaza) */
+.pcard-sub-mega {
+  display: block;
+  font-size: 0.8em;
+  margin-bottom: 1px;
+  opacity: 0.75;
+}
 .pcard.xl .pcard-sub {
   font-size: 12px;
   margin-top: 8px;
