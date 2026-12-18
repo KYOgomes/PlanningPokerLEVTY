@@ -61,7 +61,7 @@ export function ChatWidget() {
           open
             ? "bg-navy-700 text-white"
             : totalUnread > 0
-              ? "bg-amber-300 text-navy-950 shadow-amber-400/30"
+              ? "chat-unread bg-levty-400 text-navy-950"
               : "bg-levty-400 text-navy-950"
         }`}
         aria-label={open ? "Fechar chat" : totalUnread > 0 ? `Abrir chat (${totalUnread} mensagens novas)` : "Abrir chat"}

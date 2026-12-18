@@ -543,6 +543,29 @@ body {
   border-radius: inherit;
   background: rgb(127 176 255 / 0.1);
 }
+/* botão do chat com mensagem nova: anel amarelo com um brilho girando pela borda */
+.chat-unread::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from var(--spin),
+    rgb(252 211 77 / 0.35) 0deg 160deg,
+    #fcd34d 250deg,
+    #fffbeb 320deg,
+    rgb(252 211 77 / 0.35) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 4px rgb(252 211 77 / 0.7));
+  animation: spin-angle 1.6s linear infinite;
+  pointer-events: none;
+}
 @keyframes spin-angle {
   to {
     --spin: 360deg;
@@ -641,6 +664,7 @@ body {
   .animate-slide,
   .sway,
   .spin-border::before,
+  .chat-unread::before,
   .pcard.tilt {
     animation: none !important;
     transition: none !important;
