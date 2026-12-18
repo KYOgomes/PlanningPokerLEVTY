@@ -77,7 +77,12 @@ export function PlayingCard({
               </span>
               <span className="pcard-center">
                 <span className="pcard-value">
-                  <EmojiText text={card.label} size="1.45em" />
+                  {card.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- imagem estática pequena
+                    <img className="pcard-img" src={card.image} alt={card.sub ?? card.label} draggable={false} />
+                  ) : (
+                    <EmojiText text={card.label} size="1.45em" />
+                  )}
                 </span>
                 <span className="pcard-pip">{suit}</span>
                 {card.sub && <span className="pcard-sub">{card.sub}</span>}
