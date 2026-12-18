@@ -24,6 +24,7 @@ export function Sidebar({
   actions,
   onEditSprint,
   onDeleteSprint,
+  highlightGoal = false,
 }: {
   tab: SidebarTab;
   setTab: (t: SidebarTab) => void;
@@ -35,9 +36,17 @@ export function Sidebar({
   actions: RoomActions;
   onEditSprint: () => void;
   onDeleteSprint?: () => void;
+  /** Votação terminou e falta a meta: painel e aba Meta em destaque */
+  highlightGoal?: boolean;
 }) {
   return (
-    <aside className="animate-slide fixed inset-y-0 right-0 z-30 flex w-full max-w-[380px] flex-col border-l border-navy-700 bg-navy-900 shadow-2xl shadow-black/50 lg:static lg:z-auto lg:shadow-none">
+    <aside
+      className={`animate-slide fixed inset-y-0 right-0 z-30 flex w-full max-w-[380px] flex-col border-l bg-navy-900 shadow-2xl shadow-black/50 transition-[border-color,box-shadow] duration-500 lg:static lg:z-auto ${
+        highlightGoal
+          ? "border-levty-400/70 lg:shadow-[-24px_0_60px_-20px_rgb(127_176_255/.35)]"
+          : "border-navy-700 lg:shadow-none"
+      }`}
+    >
       <div className="flex items-center gap-1 border-b border-navy-700 p-2">
         {(
           [
@@ -48,11 +57,14 @@ export function Sidebar({
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`relative flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               tab === id ? "bg-navy-700 text-white" : "text-slate-400 hover:text-white"
-            }`}
+            } ${highlightGoal && id === "meta" ? "spin-border text-levty-200" : ""}`}
           >
             {label}
+            {highlightGoal && id === "meta" && tab !== "meta" && (
+              <span className="absolute top-1.5 right-2 h-2 w-2 animate-ping rounded-full bg-levty-300" />
+            )}
           </button>
         ))}
         <button className="icon-btn h-9 w-9" onClick={onClose} aria-label="Fechar painel">
@@ -70,6 +82,7 @@ export function Sidebar({
             actions={actions}
             onEditSprint={onEditSprint}
             onDeleteSprint={onDeleteSprint}
+            highlightGoal={highlightGoal}
           />
         )}
       </div>
@@ -276,6 +289,7 @@ function MetaTab({
   actions,
   onEditSprint,
   onDeleteSprint,
+  highlightGoal = false,
 }: {
   sprint: Sprint;
   stories: Story[];
@@ -284,6 +298,7 @@ function MetaTab({
   onEditSprint: () => void;
   /** Só vem preenchido para o admin (quem pode excluir sprints) */
   onDeleteSprint?: () => void;
+  highlightGoal?: boolean;
 }) {
   const [goal, setGoal] = useState(sprint.goal ?? "");
   const [syncedGoal, setSyncedGoal] = useState(sprint.goal);
@@ -299,7 +314,13 @@ function MetaTab({
 
   return (
     <div className="space-y-6">
-      <section>
+      <section className={highlightGoal ? "spin-border animate-fade rounded-xl p-3" : ""}>
+        {highlightGoal && (
+          <div className="mb-3">
+            <p className="font-bold text-white">✅ Votação finalizada!</p>
+            <p className="text-sm text-levty-200">Hora de definir a meta: o que o time se compromete a entregar nessa sprint?</p>
+          </div>
+        )}
         <label className="label">🎯 Meta da sprint</label>
         <textarea
           className="input min-h-[96px] resize-y"

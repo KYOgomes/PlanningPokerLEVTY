@@ -75,6 +75,15 @@ export function Room({ sprintId }: { sprintId: string }) {
     lastReveal.current = revealKey;
   }, [revealKey, data, roundVotes]);
 
+  // Todos os cards votados e sem meta → hora de definir a meta (abre a aba Meta em destaque)
+  const needsGoal =
+    !!data && data.stories.length > 0 && !data.sprint.goal && data.stories.every((s) => s.status === "estimated");
+  const [prevNeedsGoal, setPrevNeedsGoal] = useState(false);
+  if (needsGoal !== prevNeedsGoal) {
+    setPrevNeedsGoal(needsGoal);
+    if (needsGoal) setSidebar("meta");
+  }
+
   const players = useMemo(() => {
     const ids = new Set<string>([me.id]);
     Object.values(online).forEach((p) => p.sprintId === sprintId && ids.add(p.memberId));
@@ -117,11 +126,14 @@ export function Room({ sprintId }: { sprintId: string }) {
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <TimerButton endsAt={sprint.timer_ends_at} onSet={(iso) => actions.updateSprint({ timer_ends_at: iso })} />
             <button
-              className={`icon-btn ${sidebar === "meta" ? "bg-navy-800 text-white" : ""}`}
+              className={`icon-btn relative ${sidebar === "meta" ? "bg-navy-800 text-white" : needsGoal ? "text-levty-300" : ""}`}
               onClick={() => toggle("meta")}
               title="Meta da sprint"
             >
               <IconTarget size={22} />
+              {needsGoal && sidebar !== "meta" && (
+                <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 animate-ping rounded-full bg-levty-300" />
+              )}
             </button>
             <UserMenu />
             <button className="btn-primary hidden px-5 py-2.5 md:inline-flex" onClick={() => setInvite(true)}>
@@ -185,7 +197,7 @@ export function Room({ sprintId }: { sprintId: string }) {
               countdown={countdown}
               actions={actions}
               hasStories={stories.length > 0}
-              needsGoal={stories.length > 0 && !sprint.goal && stories.every((s) => s.status === "estimated")}
+              needsGoal={needsGoal}
               onDefineGoal={() => setSidebar("meta")}
               onInvite={() => setInvite(true)}
             />
@@ -211,6 +223,7 @@ export function Room({ sprintId }: { sprintId: string }) {
                 theme={me.card_theme}
                 selected={myVote}
                 disabled={!story || story.revealed || countdown !== null}
+                finished={needsGoal}
                 onPick={actions.vote}
               />
             )}
@@ -228,6 +241,7 @@ export function Room({ sprintId }: { sprintId: string }) {
           objectives={objectives}
           deck={deck}
           actions={actions}
+          highlightGoal={needsGoal}
           onEditSprint={() => setEditSprint(true)}
           onDeleteSprint={isAdmin(me) ? () => setDeleteSprint(true) : undefined}
         />

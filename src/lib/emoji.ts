@@ -32,6 +32,12 @@ const FILES: Record<string, string> = {
   "🎉": "party",
   "😂": "joy",
   "🧻": "paper",
+  "💩": "poop",
+  "🍆": "eggplant",
+  "🛩": "plane",
+  "🩴": "sandal",
+  "🤡": "clown",
+  "🥚": "egg",
 };
 
 const strip = (s: string) => s.replace(/️/g, "");

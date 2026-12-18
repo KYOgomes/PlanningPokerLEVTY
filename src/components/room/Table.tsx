@@ -216,10 +216,13 @@ function TableCenter({
     };
     if (needsGoal && !adding) {
       return (
-        <div className="relative flex flex-col items-center gap-3 text-center">
-          <p className="font-semibold text-white">Todos os cards foram estimados! 🎉</p>
+        <div className="relative -mt-3 flex flex-col items-center gap-2.5 text-center">
+          <div>
+            <p className="text-xl font-bold text-white">Votação finalizada! 🎉</p>
+            <p className="text-sm text-levty-200">Hora de definir a meta da sprint</p>
+          </div>
           <button className="btn-primary px-6 py-2.5 shadow-lg shadow-levty-500/20" onClick={onDefineGoal}>
-            🎯 Definir a meta da sprint
+            🎯 Definir a meta
           </button>
           <button className="text-xs text-slate-400 hover:text-white" onClick={() => setAdding(true)}>
             ou adicionar mais um card

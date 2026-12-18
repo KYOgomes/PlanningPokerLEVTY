@@ -46,9 +46,9 @@ export function throwEmoji(emoji: string, fromId: string, toId: string) {
   layer().appendChild(el);
 
   const dist = Math.hypot(end.x - start.x, end.y - start.y);
-  const lift = Math.min(260, 80 + dist * 0.35);
-  const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360);
-  const steps = 14;
+  const lift = Math.min(300, 100 + dist * 0.4);
+  const spin = (Math.random() < 0.5 ? -1 : 1) * (300 + Math.random() * 300);
+  const steps = 20;
   const frames: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
@@ -56,7 +56,7 @@ export function throwEmoji(emoji: string, fromId: string, toId: string) {
     const y = start.y + (end.y - start.y) * t - lift * 4 * t * (1 - t) - 17;
     frames.push({ transform: `translate(${x}px, ${y}px) rotate(${spin * t}deg) scale(${0.8 + 0.4 * Math.sin(Math.PI * t)})` });
   }
-  const duration = reduced() ? 1 : Math.min(900, 420 + dist * 0.45);
+  const duration = reduced() ? 1 : Math.min(1600, 800 + dist * 0.8);
   const anim = el.animate(frames, { duration, easing: "cubic-bezier(.35,.1,.55,1)", fill: "forwards" });
 
   anim.onfinish = () => {
@@ -71,7 +71,7 @@ export function throwEmoji(emoji: string, fromId: string, toId: string) {
         { transform: `translate(${end.x - 17}px, ${end.y - 17}px) scale(1.1)`, opacity: 1 },
         { transform: `translate(${end.x - 17}px, ${end.y + 18}px) scale(1.6) rotate(${spin > 0 ? 25 : -25}deg)`, opacity: 0 },
       ],
-      { duration: 520, easing: "ease-out", fill: "forwards" },
+      { duration: 750, easing: "ease-out", fill: "forwards" },
     );
     splat.onfinish = () => el.remove();
   };

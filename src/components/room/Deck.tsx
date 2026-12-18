@@ -8,17 +8,22 @@ export function DeckBar({
   theme,
   selected,
   disabled,
+  finished = false,
   onPick,
 }: {
   deck: Deck;
   theme: string;
   selected: string | null;
   disabled: boolean;
+  /** Todos os cards já foram votados */
+  finished?: boolean;
   onPick: (value: string) => void;
 }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <p className="text-sm text-slate-400">{disabled ? "Crie ou escolha um card para votar" : "Escolha sua carta 👇"}</p>
+      <p className="text-sm text-slate-400">
+        {finished ? "Votação finalizada ✅" : disabled ? "Crie ou escolha um card para votar" : "Escolha sua carta 👇"}
+      </p>
       <div className={`deck flex max-w-full gap-2 overflow-x-auto px-4 pt-4 pb-2 sm:gap-3 ${disabled ? "pointer-events-none opacity-40" : ""}`}>
         {deck.cards.map((c, i) => (
           <button

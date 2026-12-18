@@ -29,4 +29,4 @@ export const MEMBER_COLORS = [
   "#facc15",
 ];
 
-export const THROWABLES = ["🍅", "👏", "❤️", "🚀", "🎉", "☕", "😂", "🤔", "🔥", "🧻"];
+export const THROWABLES = ["🍅", "💩", "🍆", "🛩️", "🩴", "🥚", "🤡", "😂", "👏", "❤️"];
