@@ -121,7 +121,7 @@ export function PlayingCard({
         </div>
         <div className="pcard-face pcard-back">
           {t.mark === "levty" ? (
-            <LevtyMonogram height={monoSize} className="pcard-mark text-white" />
+            <LevtyMonogram height={monoSize} className="pcard-mark text-[#fff]" />
           ) : (
             <span className="pcard-mark">{t.mark}</span>
           )}

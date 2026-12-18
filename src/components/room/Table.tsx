@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { findCard, type Deck } from "@/lib/decks";
 import { getSupabase } from "@/lib/supabase";
@@ -127,6 +128,7 @@ export function Table({
   hasStories,
   needsGoal,
   onDefineGoal,
+  ending = null,
   onInvite,
 }: {
   players: Member[];
@@ -141,6 +143,8 @@ export function Table({
   /** Todos os cards estimados e a sprint ainda sem meta */
   needsGoal: boolean;
   onDefineGoal: () => void;
+  /** Fim do planejamento: pronto para concluir, ou já concluído */
+  ending?: PlanningEnding | null;
   onInvite: () => void;
 }) {
   const sides = arrange(players);
@@ -193,6 +197,7 @@ export function Table({
             hasStories={hasStories}
             needsGoal={needsGoal}
             onDefineGoal={onDefineGoal}
+            ending={ending}
           />
         </div>
         {seats("right", true)}
@@ -201,6 +206,15 @@ export function Table({
     </div>
   );
 }
+
+export type PlanningEnding = {
+  /** true = "Concluir votação" já foi clicado */
+  done: boolean;
+  points: number;
+  cards: number;
+  onConclude: () => void;
+  onReopen: () => void;
+};
 
 function TableCenter({
   sprintId,
@@ -212,6 +226,7 @@ function TableCenter({
   hasStories,
   needsGoal,
   onDefineGoal,
+  ending,
 }: {
   sprintId: string;
   story: Story | null;
@@ -223,6 +238,7 @@ function TableCenter({
   hasStories: boolean;
   needsGoal: boolean;
   onDefineGoal: () => void;
+  ending: PlanningEnding | null;
 }) {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -258,6 +274,38 @@ function TableCenter({
           </div>
           <button className="btn-primary px-6 py-2.5 shadow-lg shadow-levty-500/20" onClick={onDefineGoal}>
             🎯 Definir a meta
+          </button>
+          <button className="text-xs text-slate-400 hover:text-white" onClick={() => setAdding(true)}>
+            ou adicionar mais um card
+          </button>
+        </div>
+      );
+    }
+    if (ending && !adding) {
+      const summary = `${ending.points} ponto${ending.points === 1 ? "" : "s"} em ${ending.cards} card${ending.cards === 1 ? "" : "s"}`;
+      return ending.done ? (
+        <div className="animate-fade relative -mt-3 flex flex-col items-center gap-2.5 text-center">
+          <div>
+            <p className="text-xl font-bold text-white">Planejamento concluído ✅</p>
+            <p className="text-sm text-levty-200">{summary}</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/" className="btn-primary px-5">
+              Voltar ao lobby
+            </Link>
+            <button className="btn-ghost" onClick={ending.onReopen}>
+              Reabrir votação
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="animate-fade relative -mt-3 flex flex-col items-center gap-2.5 text-center">
+          <div>
+            <p className="text-xl font-bold text-white">Tudo votado e meta definida 🎯</p>
+            <p className="text-sm text-levty-200">{summary}</p>
+          </div>
+          <button className="btn-primary px-6 py-2.5 shadow-lg shadow-levty-500/20" onClick={ending.onConclude}>
+            ✅ Concluir votação
           </button>
           <button className="text-xs text-slate-400 hover:text-white" onClick={() => setAdding(true)}>
             ou adicionar mais um card

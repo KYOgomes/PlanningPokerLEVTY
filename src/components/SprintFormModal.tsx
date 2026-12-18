@@ -57,6 +57,9 @@ export function SprintFormModal({
   const [deck, setDeck] = useState(sprint?.deck ?? "fibonacci");
   const [start, setStart] = useState<string | null>(sprint?.start_date ?? null);
   const [end, setEnd] = useState<string | null>(sprint?.end_date ?? null);
+  // edição: dá para reativar uma sprint encerrada (ou desfazer o "Concluir votação")
+  const [status, setStatus] = useState<Sprint["status"]>(sprint?.status ?? "active");
+  const [planned, setPlanned] = useState(!!sprint?.planning_done_at);
   const [cards, setCards] = useState<Draft[]>(() => [blank()]);
   const [focusKey, setFocusKey] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -85,7 +88,15 @@ export function SprintFormModal({
     const fields = { name: name.trim(), deck, start_date: start, end_date: start ? end : null };
 
     if (sprint) {
-      const { error } = await sb.from("sprints").update(fields).eq("id", sprint.id);
+      const update: Partial<Sprint> = { ...fields };
+      if (status !== sprint.status) {
+        update.status = status;
+        update.closed_at = status === "closed" ? new Date().toISOString() : null;
+        if (status === "closed") Object.assign(update, { current_story_id: null, timer_ends_at: null });
+      }
+      // só mexe na coluna se mudou (ela vem da migração 005)
+      if (planned !== !!sprint.planning_done_at) update.planning_done_at = planned ? new Date().toISOString() : null;
+      const { error } = await sb.from("sprints").update(update).eq("id", sprint.id);
       setSaving(false);
       if (error) return setError(error.message);
       send({ type: "sync", sprintId: sprint.id });
@@ -132,6 +143,41 @@ export function SprintFormModal({
           </div>
 
           {sprint && deckField}
+
+          {sprint && (
+            <div>
+              <label className="label">Situação</label>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["active", "🟢 Ativa", "Aparece no lobby, dá para votar"],
+                    ["closed", "📦 Encerrada", "Só no histórico"],
+                  ] as const
+                ).map(([value, label, hint]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setStatus(value)}
+                    className={`rounded-xl border px-3 py-2 text-left transition ${
+                      status === value ? "border-levty-400 bg-levty-400/10" : "border-navy-600 hover:border-navy-500"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold text-white">{label}</span>
+                    <span className="block text-[11px] text-slate-400">{hint}</span>
+                  </button>
+                ))}
+              </div>
+              {sprint.status === "closed" && status === "active" && (
+                <p className="mt-1.5 text-xs text-emerald-300">Ao salvar, a sprint volta a ficar ativa.</p>
+              )}
+              {sprint.planning_done_at && (
+                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+                  <input type="checkbox" checked={planned} onChange={(e) => setPlanned(e.target.checked)} className="accent-levty-400" />
+                  Planejamento concluído (desmarque para reabrir a votação)
+                </label>
+              )}
+            </div>
+          )}
 
           {!sprint && (
             <div>

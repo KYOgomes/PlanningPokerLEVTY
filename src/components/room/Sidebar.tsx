@@ -29,6 +29,7 @@ export function Sidebar({
   onEditSprint,
   onDeleteSprint,
   highlightGoal = false,
+  onConclude,
 }: {
   tab: SidebarTab;
   setTab: (t: SidebarTab) => void;
@@ -42,6 +43,8 @@ export function Sidebar({
   onDeleteSprint?: () => void;
   /** Votação terminou e falta a meta: painel e aba Meta em destaque */
   highlightGoal?: boolean;
+  /** Tudo votado e meta definida: mostra "Concluir votação" */
+  onConclude?: () => void;
 }) {
   return (
     <aside
@@ -87,6 +90,7 @@ export function Sidebar({
             onEditSprint={onEditSprint}
             onDeleteSprint={onDeleteSprint}
             highlightGoal={highlightGoal}
+            onConclude={onConclude}
           />
         )}
       </div>
@@ -299,6 +303,7 @@ function MetaTab({
   onEditSprint,
   onDeleteSprint,
   highlightGoal = false,
+  onConclude,
 }: {
   sprint: Sprint;
   stories: Story[];
@@ -308,6 +313,7 @@ function MetaTab({
   /** Só vem preenchido para o admin (quem pode excluir sprints) */
   onDeleteSprint?: () => void;
   highlightGoal?: boolean;
+  onConclude?: () => void;
 }) {
   const [goal, setGoal] = useState(sprint.goal ?? "");
   const [syncedGoal, setSyncedGoal] = useState(sprint.goal);
@@ -490,16 +496,28 @@ function MetaTab({
         <button className="btn-outline w-full" onClick={onEditSprint}>
           <IconEdit size={16} /> Editar sprint (nome, período, baralho)
         </button>
-        {sprint.status === "active" ? (
-          <button
-            className="btn-ghost w-full text-slate-300"
-            onClick={() =>
-              confirm("Encerrar a sprint? Ela vai para o histórico (dá pra reabrir depois).") &&
-              actions.updateSprint({ status: "closed", closed_at: new Date().toISOString(), current_story_id: null, timer_ends_at: null })
-            }
-          >
-            Encerrar sprint
+        {onConclude && (
+          <button className="btn-primary w-full shadow-lg shadow-levty-500/20" onClick={onConclude}>
+            ✅ Concluir votação
           </button>
+        )}
+        {sprint.status === "active" ? (
+          // encerrar só depois da data final (antes disso, o fim do planejamento é "Concluir votação")
+          left == null || left < 0 ? (
+            <button
+              className="btn-ghost w-full text-slate-300"
+              onClick={() =>
+                confirm("Encerrar a sprint? Ela vai para o histórico (dá pra reabrir depois).") &&
+                actions.updateSprint({ status: "closed", closed_at: new Date().toISOString(), current_story_id: null, timer_ends_at: null })
+              }
+            >
+              Encerrar sprint
+            </button>
+          ) : (
+            <p className="text-center text-xs text-slate-500">
+              “Encerrar sprint” aparece depois da data final ({fmtDate(sprint.end_date)}).
+            </p>
+          )
         ) : (
           <button className="btn-ghost w-full" onClick={() => actions.updateSprint({ status: "active", closed_at: null })}>
             Reabrir sprint

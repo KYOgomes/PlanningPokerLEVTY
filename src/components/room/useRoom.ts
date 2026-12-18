@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import type { Objective, Sprint, Story, Vote } from "@/lib/types";
 import { useAuth } from "../providers/AuthProvider";
-import { useTeam, useTeamEvent } from "../providers/TeamProvider";
+import { useTeam, useTeamEvent, type RoomOp } from "../providers/TeamProvider";
 
 export type RoomData = {
   sprint: Sprint;
@@ -14,6 +14,36 @@ export type RoomData = {
 };
 
 export const COUNTDOWN_MS = 1200;
+
+/** Por quanto tempo uma mudança aplicada na hora "sobrevive" a um recarregamento que ainda não a contém */
+const OVERLAY_MS = 5000;
+
+/** Aplica uma mudança (idempotente: aplicar de novo dá o mesmo resultado) */
+function applyOp(d: RoomData, op: RoomOp, sprintId: string): RoomData {
+  if (op.kind === "sprint") return { ...d, sprint: { ...d.sprint, ...op.fields } };
+  if (op.kind === "story") {
+    return { ...d, stories: d.stories.map((s) => (s.id === op.storyId ? { ...s, ...op.fields } : s)) };
+  }
+  // voto: um por pessoa por rodada (chave card + pessoa + rodada)
+  const rest = d.votes.filter((v) => !(v.story_id === op.storyId && v.member_id === op.memberId && v.round === op.round));
+  if (op.value == null) return { ...d, votes: rest };
+  const prev = d.votes.find((v) => v.story_id === op.storyId && v.member_id === op.memberId && v.round === op.round);
+  return {
+    ...d,
+    votes: [
+      ...rest,
+      {
+        id: prev?.id ?? `tmp-${op.storyId}-${op.memberId}-${op.round}`,
+        sprint_id: sprintId,
+        story_id: op.storyId,
+        member_id: op.memberId,
+        round: op.round,
+        value: op.value,
+        created_at: prev?.created_at ?? new Date().toISOString(),
+      },
+    ],
+  };
+}
 
 async function fetchRoom(sprintId: string): Promise<RoomData | null> {
   const sb = getSupabase();
@@ -33,25 +63,42 @@ async function fetchRoom(sprintId: string): Promise<RoomData | null> {
 }
 
 /**
- * Estado da sala (sprint). O banco é a fonte da verdade; depois de cada
- * alteração mandamos um "sync" pelo canal realtime e todos recarregam.
+ * Estado da sala (sprint). O banco é a fonte da verdade, mas para ser instantâneo:
+ *  - votos, revelar, nova rodada, salvar estimativa… vão direto pelo canal (RoomOp) e todos aplicam na hora;
+ *  - quem fez grava no banco e depois manda "sync"; os outros recarregam só para conferir;
+ *  - as mudanças recentes ficam num "overlay" para um recarregamento antigo não desfazê-las (sem piscar).
  */
 export function useRoom(sprintId: string) {
   const { me } = useAuth();
   const { send } = useTeam();
   const [data, setData] = useState<RoomData | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
   const loadSeq = useRef(0);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const overlay = useRef<{ at: number; op: RoomOp }[]>([]);
+  const countdownTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const load = useCallback(() => {
     const seq = ++loadSeq.current;
     return fetchRoom(sprintId).then((room) => {
       if (seq !== loadSeq.current) return; // resposta antiga, ignora
-      if (room) setData(room);
-      else setNotFound(true);
+      if (!room) return setNotFound(true);
+      // reaplica as mudanças recentes que o banco talvez ainda não tenha
+      const now = Date.now();
+      overlay.current = overlay.current.filter((o) => now - o.at < OVERLAY_MS);
+      setData(overlay.current.reduce((d, o) => applyOp(d, o.op, sprintId), room));
     });
   }, [sprintId]);
+
+  /** Aplica uma mudança aqui (e guarda no overlay) */
+  const applyLocal = useCallback(
+    (op: RoomOp) => {
+      overlay.current.push({ at: Date.now(), op });
+      setData((d) => (d ? applyOp(d, op, sprintId) : d));
+    },
+    [sprintId],
+  );
 
   const scheduleLoad = useCallback(() => {
     if (debounce.current) clearTimeout(debounce.current);
@@ -69,13 +116,33 @@ export function useRoom(sprintId: string) {
   }, [load, scheduleLoad]);
 
   useTeamEvent((e) => {
-    if (e.type === "sync" && (e.sprintId === null || e.sprintId === sprintId)) scheduleLoad();
+    // quem mudou já está com os dados certos: não precisa recarregar
+    if (e.type === "sync" && (e.sprintId === null || e.sprintId === sprintId) && e.from !== me.id) scheduleLoad();
+    if (e.type === "room" && e.sprintId === sprintId) applyLocal(e.op);
+    // 3-2-1 e revela no mesmo instante para todos (o fim da contagem e as cartas viram juntos)
+    if (e.type === "countdown" && e.sprintId === sprintId) {
+      countdownTimers.current.forEach(clearTimeout);
+      const step = COUNTDOWN_MS / 3;
+      setCountdown(3);
+      countdownTimers.current = [
+        setTimeout(() => setCountdown(2), step),
+        setTimeout(() => setCountdown(1), step * 2),
+        setTimeout(() => {
+          applyLocal({ kind: "story", storyId: e.storyId, fields: { revealed: true } });
+          setCountdown(null);
+        }, COUNTDOWN_MS),
+      ];
+    }
   });
+  useEffect(() => () => countdownTimers.current.forEach(clearTimeout), []);
 
-  /** Recarrega e avisa todo mundo */
+  /** Avisa todo mundo para conferir no banco */
   const commit = useCallback(async () => {
-    send({ type: "sync", sprintId });
-  }, [send, sprintId]);
+    send({ type: "sync", sprintId, from: me.id });
+  }, [send, sprintId, me.id]);
+
+  /** Manda a mudança pelo canal: aplica aqui e nos outros na hora */
+  const emit = useCallback((op: RoomOp) => send({ type: "room", sprintId, op }), [send, sprintId]);
 
   const patch = useCallback((fn: (d: RoomData) => RoomData) => setData((d) => (d ? fn(d) : d)), []);
 
@@ -98,21 +165,16 @@ export function useRoom(sprintId: string) {
     async (value: string) => {
       if (!story || story.revealed) return;
       const mine = roundVotes.find((v) => v.member_id === me.id);
+      const key = { storyId: story.id, round: story.round, memberId: me.id };
       if (mine?.value === value) {
         // clicar de novo na mesma carta = tirar o voto
-        patch((d) => ({ ...d, votes: d.votes.filter((v) => v.id !== mine.id) }));
-        await sb().from("votes").delete().eq("id", mine.id);
+        emit({ kind: "vote", ...key, value: null });
+        await sb()
+          .from("votes")
+          .delete()
+          .match({ story_id: story.id, member_id: me.id, round: story.round });
       } else {
-        const optimistic: Vote = {
-          id: mine?.id ?? `tmp-${Date.now()}`,
-          sprint_id: sprintId,
-          story_id: story.id,
-          member_id: me.id,
-          round: story.round,
-          value,
-          created_at: new Date().toISOString(),
-        };
-        patch((d) => ({ ...d, votes: [...d.votes.filter((v) => v.id !== optimistic.id), optimistic] }));
+        emit({ kind: "vote", ...key, value });
         await sb()
           .from("votes")
           .upsert(
@@ -122,37 +184,36 @@ export function useRoom(sprintId: string) {
       }
       commit();
     },
-    [story, roundVotes, me.id, patch, sb, sprintId, commit],
+    [story, roundVotes, me.id, emit, sb, sprintId, commit],
   );
 
   const reveal = useCallback(async () => {
     if (!story) return;
+    // a contagem (aqui e nos outros) já revela no fim; o banco grava em paralelo, sem atrasar ninguém
     send({ type: "countdown", sprintId, storyId: story.id, from: me.id });
-    await new Promise((r) => setTimeout(r, COUNTDOWN_MS));
-    patch((d) => ({ ...d, stories: d.stories.map((s) => (s.id === story.id ? { ...s, revealed: true } : s)) }));
     await sb().from("stories").update({ revealed: true }).eq("id", story.id);
     commit();
-  }, [story, send, sprintId, me.id, patch, sb, commit]);
+  }, [story, send, sprintId, me.id, sb, commit]);
 
   const newRound = useCallback(
     async (target?: Story) => {
       const s = target ?? story;
       if (!s) return;
       const next = { revealed: false, round: s.round + 1 };
-      patch((d) => ({ ...d, stories: d.stories.map((x) => (x.id === s.id ? { ...x, ...next } : x)) }));
+      emit({ kind: "story", storyId: s.id, fields: next });
       await sb().from("stories").update(next).eq("id", s.id);
       commit();
     },
-    [story, patch, sb, commit],
+    [story, emit, sb, commit],
   );
 
   const setCurrent = useCallback(
     async (storyId: string | null) => {
-      patch((d) => ({ ...d, sprint: { ...d.sprint, current_story_id: storyId } }));
+      emit({ kind: "sprint", fields: { current_story_id: storyId } });
       await sb().from("sprints").update({ current_story_id: storyId }).eq("id", sprintId);
       commit();
     },
-    [patch, sb, sprintId, commit],
+    [emit, sb, sprintId, commit],
   );
 
   const selectStory = useCallback(
@@ -160,12 +221,12 @@ export function useRoom(sprintId: string) {
       // card já estimado ou revelado → abre nova rodada para votar de novo
       if (target.status === "estimated" || target.revealed) {
         const next = { revealed: false, round: target.round + 1 };
-        patch((d) => ({ ...d, stories: d.stories.map((x) => (x.id === target.id ? { ...x, ...next } : x)) }));
+        emit({ kind: "story", storyId: target.id, fields: next });
         await sb().from("stories").update(next).eq("id", target.id);
       }
       await setCurrent(target.id);
     },
-    [patch, sb, setCurrent],
+    [emit, sb, setCurrent],
   );
 
   const saveEstimate = useCallback(
@@ -181,16 +242,16 @@ export function useRoom(sprintId: string) {
         data.stories.find((s) => s.status === "pending" && s.id !== story.id && s.position > story.position) ??
         data.stories.find((s) => s.status === "pending" && s.id !== story.id) ??
         null;
-      patch((d) => ({
-        ...d,
-        sprint: { ...d.sprint, current_story_id: nextStory?.id ?? null },
-        stories: d.stories.map((s) => (s.id === story.id ? { ...s, ...fields } : s)),
-      }));
-      await sb().from("stories").update(fields).eq("id", story.id);
-      await sb().from("sprints").update({ current_story_id: nextStory?.id ?? null }).eq("id", sprintId);
+      emit({ kind: "story", storyId: story.id, fields });
+      emit({ kind: "sprint", fields: { current_story_id: nextStory?.id ?? null } });
+      // as duas gravações em paralelo
+      await Promise.all([
+        sb().from("stories").update(fields).eq("id", story.id),
+        sb().from("sprints").update({ current_story_id: nextStory?.id ?? null }).eq("id", sprintId),
+      ]);
       commit();
     },
-    [story, data, patch, sb, sprintId, commit],
+    [story, data, emit, sb, sprintId, commit],
   );
 
   const addStories = useCallback(
@@ -212,11 +273,11 @@ export function useRoom(sprintId: string) {
 
   const updateStory = useCallback(
     async (id: string, fields: Partial<Pick<Story, "title" | "link" | "final_estimate" | "status">>) => {
-      patch((d) => ({ ...d, stories: d.stories.map((s) => (s.id === id ? { ...s, ...fields } : s)) }));
+      emit({ kind: "story", storyId: id, fields });
       await sb().from("stories").update(fields).eq("id", id);
       commit();
     },
-    [patch, sb, commit],
+    [emit, sb, commit],
   );
 
   const deleteStory = useCallback(
@@ -234,11 +295,20 @@ export function useRoom(sprintId: string) {
 
   const updateSprint = useCallback(
     async (fields: Partial<Sprint>) => {
-      patch((d) => ({ ...d, sprint: { ...d.sprint, ...fields } }));
-      await sb().from("sprints").update(fields).eq("id", sprintId);
+      // aqui na hora; para os outros só depois que o banco aceitar (se falhar, ninguém vê a mudança)
+      const op: RoomOp = { kind: "sprint", fields };
+      applyLocal(op);
+      const { error } = await sb().from("sprints").update(fields).eq("id", sprintId);
+      if (error) {
+        overlay.current = overlay.current.filter((o) => o.op !== op);
+        await load(); // desfaz a mudança otimista
+        return error;
+      }
+      emit(op);
       commit();
+      return null;
     },
-    [patch, sb, sprintId, commit],
+    [applyLocal, emit, sb, sprintId, commit, load],
   );
 
   const addObjective = useCallback(
@@ -275,6 +345,7 @@ export function useRoom(sprintId: string) {
     notFound,
     story,
     roundVotes,
+    countdown,
     actions: {
       vote,
       reveal,

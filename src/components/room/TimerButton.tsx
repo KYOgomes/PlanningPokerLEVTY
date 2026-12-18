@@ -23,7 +23,12 @@ export function TimerButton({ endsAt, onSet }: { endsAt: string | null; onSet: (
 
   useEffect(() => {
     if (!end) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      // acabou (e já passou a janela do aviso): para de atualizar
+      if (t > end + 3500) clearInterval(id);
+    }, 250);
     return () => clearInterval(id);
   }, [end]);
 

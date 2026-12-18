@@ -53,6 +53,13 @@ function splitBody(body: string) {
 
 export function ChatWidget() {
   const { open, setOpen, totalUnread } = useChat();
+  // ao fechar, o painel fica montado até a animação de saída terminar
+  const [shown, setShown] = useState(open);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setShown(true);
+  }
   return (
     <>
       <button
@@ -69,15 +76,18 @@ export function ChatWidget() {
       >
         {open ? <IconX size={22} /> : <IconChat size={24} />}
       </button>
-      {open && <ChatPanel />}
+      {shown && <ChatPanel closing={!open} onClosed={() => setShown(false)} />}
     </>
   );
 }
 
-function ChatPanel() {
+function ChatPanel({ closing, onClosed }: { closing: boolean; onClosed: () => void }) {
   const { active } = useChat();
   return (
-    <div className="animate-pop fixed bottom-22 left-5 z-40 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] origin-bottom-left flex-col overflow-hidden rounded-2xl border border-navy-600 bg-navy-900 shadow-2xl shadow-black/60">
+    <div
+      onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClosed()}
+      className={`${closing ? "animate-chat-out pointer-events-none" : "animate-chat-in"} fixed bottom-22 left-5 z-40 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] origin-bottom-left flex-col overflow-hidden rounded-2xl border border-navy-600 bg-navy-900 shadow-2xl shadow-black/60`}
+    >
       {active ? <Conversation conv={active} /> : <ConversationList />}
     </div>
   );

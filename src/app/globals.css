@@ -19,10 +19,50 @@
   --color-levty-700: #2559c4;
 }
 
+/* dark: segue a classe "dark" no <html> (a cordinha de luz alterna) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Modo claro: o app usa só os tokens da paleta (navy, white, slate…), então basta trocar os valores.
+ * navy vira os fundos claros, "white" vira o texto escuro, os azuis claros escurecem para ter contraste,
+ * e navy-950 (texto dos botões azuis) vira quase branco.
+ */
+html:not(.dark) {
+  color-scheme: light;
+  --color-navy-950: #eef2f9;
+  --color-navy-900: #ffffff;
+  --color-navy-850: #f3f6fc;
+  --color-navy-800: #e6ecf6;
+  --color-navy-700: #d6dfee;
+  --color-navy-600: #c2cee3;
+  --color-navy-500: #9fb0cf;
+  --color-white: #0b1633;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #4a5870;
+  --color-slate-500: #64748b;
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #e2e8f0;
+  --color-levty-200: #2559c4;
+  --color-levty-300: #2a64d6;
+  --color-levty-400: #3b76e8;
+  --color-levty-500: #3b76e8;
+  --color-levty-600: #2559c4;
+  --color-emerald-300: #047857;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-rose-300: #e11d48;
+  --fg: #0b1633;
+}
+html.dark {
+  color-scheme: dark;
+}
+
 html,
 body {
   background: var(--color-navy-950);
-  color: #e6edf9;
+  color: var(--fg, #e6edf9);
 }
 
 body {
@@ -282,9 +322,10 @@ body {
 
 /* Tema: Levty (escuro) */
 .theme-levty .pcard-front {
+  /* cores fixas: a carta fica igual no modo claro e no escuro */
   background: #0b1530;
-  border: 2px solid var(--color-levty-400);
-  color: var(--color-levty-400);
+  border: 2px solid #7fb0ff;
+  color: #7fb0ff;
 }
 .theme-levty .pcard-back {
   background:
@@ -566,6 +607,19 @@ body {
   animation: spin-angle 1.6s linear infinite;
   pointer-events: none;
 }
+/* modo claro: o brilho que gira fica azul (o quase-branco sumiria no fundo claro) */
+html:not(.dark) .spin-border::before {
+  background: conic-gradient(
+    from var(--spin),
+    transparent 0deg 200deg,
+    rgb(59 118 232 / 0.5) 260deg,
+    #2559c4 320deg,
+    transparent 360deg
+  );
+}
+html:not(.dark) .spin-border::after {
+  background: rgb(59 118 232 / 0.06);
+}
 @keyframes spin-angle {
   to {
     --spin: 360deg;
@@ -591,6 +645,28 @@ body {
 }
 .animate-pop {
   animation: pop 0.38s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* chat: abre com o "pop" (mais calmo que o padrão) e fecha encolhendo de volta pro botão */
+.animate-chat-in {
+  animation: pop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes chat-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+.animate-chat-out {
+  animation: chat-out 0.4s cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
 @keyframes hit {
@@ -659,6 +735,7 @@ body {
   .pcard-inner,
   .deck-card,
   .animate-pop,
+  .animate-chat-in,
   .seat-hit,
   .animate-toast,
   .animate-slide,
@@ -668,6 +745,10 @@ body {
   .pcard.tilt {
     animation: none !important;
     transition: none !important;
+  }
+  /* precisa terminar (sem animação o painel não desmontaria) */
+  .animate-chat-out {
+    animation-duration: 1ms !important;
   }
 }
 

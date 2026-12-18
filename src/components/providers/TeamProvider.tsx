@@ -4,7 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { displayName } from "@/lib/types";
+import { displayName, type Sprint, type Story } from "@/lib/types";
 import { Avatar } from "../ui/Avatar";
 import { useAuth } from "./AuthProvider";
 import { useToast } from "./ToastProvider";
@@ -17,18 +17,29 @@ import { useToast } from "./ToastProvider";
 
 export type PresenceInfo = { memberId: string; sprintId: string | null; sprintName: string | null };
 
+/**
+ * Mudança na sala enviada direto pelo canal: todos aplicam na hora (sem esperar o banco).
+ * O banco continua sendo a fonte da verdade; quem fez a mudança grava e os outros conferem depois.
+ */
+export type RoomOp =
+  | { kind: "vote"; storyId: string; round: number; memberId: string; value: string | null }
+  | { kind: "story"; storyId: string; fields: Partial<Story> }
+  | { kind: "sprint"; fields: Partial<Sprint> };
+
 export type TeamEvent =
   | { type: "invite"; to: string; from: string; sprintId: string; sprintName: string }
   | { type: "emoji"; sprintId: string; from: string; to: string; emoji: string }
   | { type: "countdown"; sprintId: string; storyId: string; from: string }
-  | { type: "sync"; sprintId: string | null }
+  /** from = quem mudou (ele mesmo não precisa recarregar) */
+  | { type: "sync"; sprintId: string | null; from?: string }
+  | { type: "room"; sprintId: string; op: RoomOp }
   | { type: "members" }
   /** Só avisa que há mensagem nova; o conteúdo é buscado no banco (respeitando quem pode ler). */
   | { type: "chat"; from: string; to: string | null }
   /** Alguém digitando na sala: título de card ou a meta (text vazio = parou) */
   | { type: "typing"; sprintId: string; from: string; text: string; field?: "card" | "goal" };
 
-const EVENTS: TeamEvent["type"][] = ["invite", "emoji", "countdown", "sync", "members", "chat", "typing"];
+const EVENTS: TeamEvent["type"][] = ["invite", "emoji", "countdown", "sync", "room", "members", "chat", "typing"];
 
 type Listener = (e: TeamEvent) => void;
 

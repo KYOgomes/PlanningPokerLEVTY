@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cardPoints, getDeck } from "@/lib/decks";
 import { getSupabase } from "@/lib/supabase";
 import { displayName, isAdmin, type Sprint } from "@/lib/types";
@@ -12,6 +12,8 @@ import { ThrowRanking } from "./ThrowRanking";
 import { TopBar } from "./TopBar";
 import { Avatar } from "./ui/Avatar";
 import { DeleteSprintModal } from "./DeleteSprintModal";
+import { HeroTitle } from "./HeroTitle";
+import { ScrollToHistory } from "./ScrollToHistory";
 import { IconPlus, IconTrash } from "./ui/Icons";
 
 type Stats = { points: number; estimated: number; total: number; objDone: number; objTotal: number };
@@ -82,7 +84,14 @@ export function Lobby() {
       alive = false;
     };
   }, []);
-  useTeamEvent((e) => e.type === "sync" && load());
+  // várias mudanças seguidas (ex.: todo mundo votando) viram um recarregamento só
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useTeamEvent((e) => {
+    if (e.type !== "sync") return;
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(load, 300);
+  });
+  useEffect(() => () => void (reloadTimer.current && clearTimeout(reloadTimer.current)), []);
 
   const others = members.filter((m) => m.id !== me.id);
   const sprints = lobby?.sprints ?? null;
@@ -92,7 +101,10 @@ export function Lobby() {
   return (
     <div className="min-h-dvh">
       <TopBar />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <section className="pt-6 sm:pt-10" aria-label="Planning Poker">
+        <HeroTitle />
+      </section>
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-8 sm:px-6 sm:pt-6">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-white">
@@ -137,6 +149,11 @@ export function Lobby() {
                         <div className="min-w-0">
                           <h3 className="truncate text-lg font-bold text-white">{s.name}</h3>
                           <p className="text-xs text-slate-500">Baralho {getDeck(s.deck).name}</p>
+                          {s.planning_done_at && (
+                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                              ✅ Planejamento concluído
+                            </span>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           {inRoom.length > 0 && (
@@ -241,7 +258,8 @@ export function Lobby() {
           </aside>
         </div>
       </main>
-      <footer className="flex items-center justify-center gap-2 py-8 text-xs text-slate-600">
+      <ScrollToHistory disabled={creating || !!deleting} />
+      <footer className="flex items-center justify-center gap-2 pb-8 text-xs text-slate-600">
         Feito para o time <span className="font-bold tracking-wide text-slate-400">TUPINAMBÁ</span> 🏹
       </footer>
       {creating && <SprintFormModal open onClose={() => setCreating(false)} suggestedName={nextSprintName(allNames)} />}

@@ -48,7 +48,7 @@ export function DeleteSprintModal({
             Cancelar
           </button>
           <button
-            className="btn bg-rose-500 text-white hover:bg-rose-400 disabled:opacity-60"
+            className="btn bg-rose-500 text-[#fff] hover:bg-rose-400 disabled:opacity-60"
             onClick={remove}
             disabled={busy}
             autoFocus

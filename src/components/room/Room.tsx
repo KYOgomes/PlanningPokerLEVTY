@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getDeck } from "@/lib/decks";
+import { cardPoints, getDeck } from "@/lib/decks";
 import { isAdmin, type Sprint } from "@/lib/types";
 import { useAuth } from "../providers/AuthProvider";
 import { useTeam, useTeamEvent } from "../providers/TeamProvider";
 import { DeleteSprintModal } from "../DeleteSprintModal";
 import { nextSprintName, SprintFormModal } from "../SprintFormModal";
 import { IconLink, IconSidebar, IconTarget, IconUserPlus, Logo } from "../ui/Icons";
+import { ThemePull } from "../ThemePull";
 import { UserMenu } from "../UserMenu";
 import { DeckBar } from "./Deck";
 import { confetti, throwEmoji } from "./fx";
@@ -17,17 +18,16 @@ import { InviteModal } from "./InviteModal";
 import { Results, summarize } from "./Results";
 import { Sidebar, type SidebarTab } from "./Sidebar";
 import { SprintSwitcher } from "./SprintSwitcher";
-import { Table } from "./Table";
+import { Table, type PlanningEnding } from "./Table";
 import { TimerButton } from "./TimerButton";
-import { TypingBanner, useTypingOthers } from "./typing";
-import { COUNTDOWN_MS, useRoom } from "./useRoom";
+import { LiveTypingBanner } from "./typing";
+import { useRoom } from "./useRoom";
 
 export function Room({ sprintId }: { sprintId: string }) {
   const { me, members, memberById } = useAuth();
   const { online, setLocation } = useTeam();
-  const { data, notFound, story, roundVotes, actions } = useRoom(sprintId);
+  const { data, notFound, story, roundVotes, countdown, actions } = useRoom(sprintId);
   const router = useRouter();
-  const typing = useTypingOthers(sprintId);
 
   const [sidebar, setSidebar] = useState<SidebarTab | null>(() =>
     typeof window !== "undefined" && window.innerWidth >= 1280 ? "cards" : null,
@@ -36,9 +36,7 @@ export function Room({ sprintId }: { sprintId: string }) {
   const [editSprint, setEditSprint] = useState(false);
   const [deleteSprint, setDeleteSprint] = useState(false);
   const [newSprintFrom, setNewSprintFrom] = useState<Sprint[] | null>(null);
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const countdownTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tableRef = useRef<HTMLDivElement>(null);
 
   // Presença: avisa o time que estou nesta sala
@@ -48,22 +46,10 @@ export function Room({ sprintId }: { sprintId: string }) {
   }, [sprintId, sprintName, setLocation]);
   useEffect(() => () => setLocation(null, null), [setLocation]);
 
-  // Eventos em tempo real: emojis e contagem 3-2-1
+  // Emojis arremessados (a contagem 3-2-1 fica no useRoom, junto com o revelar)
   useTeamEvent((e) => {
     if (e.type === "emoji" && e.sprintId === sprintId) throwEmoji(e.emoji, e.from, e.to);
-    if (e.type === "countdown" && e.sprintId === sprintId) {
-      countdownTimers.current.forEach(clearTimeout);
-      const step = COUNTDOWN_MS / 3;
-      setCountdown(3);
-      countdownTimers.current = [
-        setTimeout(() => setCountdown(2), step),
-        setTimeout(() => setCountdown(1), step * 2),
-        // segurança: se o "revelar" do banco atrasar, não fica preso no 1
-        setTimeout(() => setCountdown(null), step * 3 + 150),
-      ];
-    }
   });
-  useEffect(() => () => countdownTimers.current.forEach(clearTimeout), []);
 
   // Confete quando todo mundo vota igual
   const revealKey = story?.revealed && countdown === null ? `${story.id}:${story.round}` : null;
@@ -85,6 +71,32 @@ export function Room({ sprintId }: { sprintId: string }) {
     setPrevNeedsGoal(needsGoal);
     if (needsGoal) setSidebar("meta");
   }
+
+  // Fim do planejamento: tudo votado + meta → "Concluir votação"; depois de concluir, todos voltam pro lobby
+  const allEstimated = !!data && data.stories.length > 0 && data.stories.every((s) => s.status === "estimated");
+  const planningDone = !!data?.sprint.planning_done_at;
+  const readyToConclude = allEstimated && !!data?.sprint.goal && !planningDone && data?.sprint.status === "active";
+  const wasDone = useRef<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!data) return;
+    const before = wasDone.current;
+    wasDone.current = planningDone;
+    if (before === false && planningDone) {
+      confetti(tableRef.current);
+      const t = setTimeout(() => router.push("/"), 1800);
+      return () => clearTimeout(t);
+    }
+  }, [planningDone, data, router]);
+
+  const conclude = async () => {
+    const error = await actions.updateSprint({
+      planning_done_at: new Date().toISOString(),
+      current_story_id: null,
+      timer_ends_at: null,
+    });
+    if (error) alert("Não deu para concluir. Falta rodar o SQL supabase/migrations/005_concluir_votacao.sql no Supabase.");
+  };
+  const reopen = () => actions.updateSprint({ planning_done_at: null });
 
   const players = useMemo(() => {
     const ids = new Set<string>([me.id]);
@@ -125,7 +137,8 @@ export function Room({ sprintId }: { sprintId: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
           <SprintSwitcher sprint={sprint} onEdit={() => setEditSprint(true)} onNew={(all) => setNewSprintFrom(all)} />
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 self-stretch sm:gap-2">
+            <ThemePull className="-my-3 sm:-my-4" />
             <TimerButton endsAt={sprint.timer_ends_at} onSet={(iso) => actions.updateSprint({ timer_ends_at: iso })} />
             <button
               className={`icon-btn relative ${sidebar === "meta" ? "bg-navy-800 text-white" : needsGoal ? "text-levty-300" : ""}`}
@@ -186,7 +199,7 @@ export function Room({ sprintId }: { sprintId: string }) {
                 )}
               </div>
             )}
-            <TypingBanner typing={typing} memberById={memberById} />
+            <LiveTypingBanner sprintId={sprintId} memberById={memberById} />
           </div>
 
           <div ref={tableRef}>
@@ -202,6 +215,17 @@ export function Room({ sprintId }: { sprintId: string }) {
               hasStories={stories.length > 0}
               needsGoal={needsGoal}
               onDefineGoal={() => setSidebar("meta")}
+              ending={
+                readyToConclude || (planningDone && allEstimated)
+                  ? ({
+                      done: planningDone,
+                      points: stories.reduce((n, x) => n + (cardPoints(x.final_estimate) ?? 0), 0),
+                      cards: stories.length,
+                      onConclude: conclude,
+                      onReopen: reopen,
+                    } satisfies PlanningEnding)
+                  : null
+              }
               onInvite={() => setInvite(true)}
             />
           </div>
@@ -226,7 +250,7 @@ export function Room({ sprintId }: { sprintId: string }) {
                 theme={me.card_theme}
                 selected={myVote}
                 disabled={!story || story.revealed || countdown !== null}
-                finished={needsGoal}
+                finished={needsGoal || readyToConclude || planningDone}
                 onPick={actions.vote}
               />
             )}
@@ -245,6 +269,7 @@ export function Room({ sprintId }: { sprintId: string }) {
           deck={deck}
           actions={actions}
           highlightGoal={needsGoal}
+          onConclude={readyToConclude ? conclude : undefined}
           onEditSprint={() => setEditSprint(true)}
           onDeleteSprint={isAdmin(me) ? () => setDeleteSprint(true) : undefined}
         />

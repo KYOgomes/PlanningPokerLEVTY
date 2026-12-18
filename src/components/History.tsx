@@ -7,9 +7,10 @@ import { getSupabase } from "@/lib/supabase";
 import { displayName, type Member, type Objective, type Sprint, type Story, type Vote } from "@/lib/types";
 import { useAuth } from "./providers/AuthProvider";
 import { useTeam, useTeamEvent } from "./providers/TeamProvider";
+import { SprintFormModal } from "./SprintFormModal";
 import { TopBar } from "./TopBar";
 import { EmojiText } from "./ui/Emoji";
-import { IconCheck, IconChevronDown, IconDownload, IconSearch } from "./ui/Icons";
+import { IconCheck, IconChevronDown, IconDownload, IconEdit, IconSearch } from "./ui/Icons";
 
 type Data = { sprints: Sprint[]; stories: Story[]; votes: Vote[]; objectives: Objective[] };
 
@@ -75,10 +76,21 @@ async function fetchHistory(): Promise<Data> {
 
 export function History() {
   const { members } = useAuth();
-  const { setLocation } = useTeam();
+  const { setLocation, send } = useTeam();
   const [data, setData] = useState<Data | null>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [editing, setEditing] = useState<Sprint | null>(null);
+  const [reviving, setReviving] = useState<string | null>(null);
+
+  /** Encerrou sem querer? Volta a sprint para ativa (aparece no lobby de novo). */
+  async function reactivate(sprint: Sprint) {
+    setReviving(sprint.id);
+    const { error } = await getSupabase().from("sprints").update({ status: "active", closed_at: null }).eq("id", sprint.id);
+    setReviving(null);
+    if (error) return alert(`Não deu para reativar: ${error.message}`);
+    send({ type: "sync", sprintId: sprint.id });
+  }
 
   useEffect(() => setLocation(null, null), [setLocation]);
 
@@ -267,6 +279,19 @@ export function History() {
                     </button>
                     {isOpen && (
                       <div className="animate-fade border-t border-navy-800">
+                        {s.status === "closed" && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-800 bg-navy-850/60 px-4 py-2.5">
+                            <p className="text-sm text-slate-400">Encerrou sem querer? Dá para reativar.</p>
+                            <div className="flex gap-2">
+                              <button className="btn-ghost px-3 py-1.5" onClick={() => setEditing(s)}>
+                                <IconEdit size={15} /> Editar
+                              </button>
+                              <button className="btn-primary px-3 py-1.5" disabled={reviving === s.id} onClick={() => reactivate(s)}>
+                                {reviving === s.id ? "Reativando…" : "↺ Reativar sprint"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                         {objs.length > 0 && (
                           <div className="flex flex-wrap gap-2 border-b border-navy-800 px-4 py-3">
                             {objs.map((o) => (
@@ -290,6 +315,9 @@ export function History() {
                           <button className="btn-ghost" onClick={() => exportCsv(s, stories, data.votes, members)}>
                             <IconDownload size={16} /> Exportar CSV
                           </button>
+                          <button className="btn-ghost" onClick={() => setEditing(s)}>
+                            <IconEdit size={16} /> Editar sprint
+                          </button>
                           <Link href={`/sprint/${s.id}`} className="btn-outline">
                             Abrir sala
                           </Link>
@@ -304,6 +332,7 @@ export function History() {
           </>
         )}
       </main>
+      {editing && <SprintFormModal open sprint={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

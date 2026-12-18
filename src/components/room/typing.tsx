@@ -107,3 +107,8 @@ export function TypingBanner({ typing, memberById }: { typing: Record<string, st
     </div>
   );
 }
+
+/** Banner já ligado aos eventos: só ele re-renderiza a cada tecla dos outros (não a sala inteira). */
+export function LiveTypingBanner({ sprintId, memberById }: { sprintId: string; memberById: (id: string) => Member | undefined }) {
+  return <TypingBanner typing={useTypingOthers(sprintId)} memberById={memberById} />;
+}

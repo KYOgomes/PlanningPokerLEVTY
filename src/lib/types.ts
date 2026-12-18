@@ -22,6 +22,8 @@ export type Sprint = {
   created_by: string | null;
   created_at: string;
   closed_at: string | null;
+  /** Quando clicaram em "Concluir votação" (migration 005). null/undefined = planejamento em andamento */
+  planning_done_at?: string | null;
 };
 
 export type Objective = {
