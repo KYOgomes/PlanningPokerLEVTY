@@ -5,6 +5,7 @@ import { cardPoints, estimateLabel, type Deck } from "@/lib/decks";
 import type { Objective, Sprint, Story } from "@/lib/types";
 import { EmojiText } from "../ui/Emoji";
 import { IconCheck, IconEdit, IconLink, IconPlay, IconPlus, IconTrash, IconX } from "../ui/Icons";
+import { useTypingSender } from "./typing";
 import type { RoomActions } from "./useRoom";
 
 export type SidebarTab = "cards" | "meta";
@@ -92,6 +93,7 @@ export function Sidebar({
 
 function CardsTab({ sprint, stories, deck, actions }: { sprint: Sprint; stories: Story[]; deck: Deck; actions: RoomActions }) {
   const [text, setText] = useState("");
+  const onType = useTypingSender(sprint.id);
   const pending = stories.filter((s) => s.status === "pending");
   const done = stories.filter((s) => s.status === "estimated");
   const total = sprintPoints(stories);
@@ -104,6 +106,7 @@ function CardsTab({ sprint, stories, deck, actions }: { sprint: Sprint; stories:
       .filter(Boolean);
     if (!titles.length) return;
     setText("");
+    onType("");
     await actions.addStories(titles);
   }
 
@@ -140,7 +143,10 @@ function CardsTab({ sprint, stories, deck, actions }: { sprint: Sprint; stories:
           rows={text.includes("\n") ? 4 : 1}
           placeholder="Nome do card (ex.: LEV-123 Tela de login)"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            onType(e.target.value);
+          }}
           onKeyDown={onKey}
         />
         <div className="flex items-center justify-between">

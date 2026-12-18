@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { findCard, type Deck } from "@/lib/decks";
 import { THROWABLES } from "@/lib/themes";
 import { Emoji } from "../ui/Emoji";
@@ -8,6 +8,7 @@ import { displayName, type Member, type Story, type Vote } from "@/lib/types";
 import { useTeam } from "../providers/TeamProvider";
 import { LevtyWordmark } from "../ui/Brand";
 import { PlayingCard } from "../ui/PlayingCard";
+import { useTypingSender } from "./typing";
 import type { RoomActions } from "./useRoom";
 
 type Side = "top" | "bottom" | "left" | "right";
@@ -48,20 +49,34 @@ function Seat({
 }) {
   const { send } = useTeam();
   const [picker, setPicker] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const card = vote ? findCard(deck, vote.value) : null;
   const pickerBelow = side === "top";
 
+  // Abre ao passar o mouse e só fecha um tempinho depois de sair (dá tempo de chegar nos emojis)
+  const openPicker = () => {
+    clearTimeout(closeTimer.current);
+    setPicker(true);
+  };
+  const closeSoon = () => {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setPicker(false), 1200);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   return (
     <div
-      className="group relative flex flex-col items-center gap-2"
-      onMouseLeave={() => setPicker(false)}
+      className="relative flex flex-col items-center gap-2"
+      onMouseEnter={isMe ? undefined : openPicker}
+      onMouseLeave={isMe ? undefined : closeSoon}
     >
       {!isMe && (
         <div
-          className={`absolute left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full border border-navy-600 bg-navy-850/95 p-1 shadow-xl transition ${
-            pickerBelow ? "top-full mt-1" : "bottom-full mb-1"
-          } ${picker ? "visible opacity-100" : "invisible opacity-0 group-hover:visible group-hover:opacity-100"} delay-100`}
+          className={`absolute left-1/2 z-20 -translate-x-1/2 transition duration-200 ${
+            pickerBelow ? "top-full pt-2" : "bottom-full pb-2"
+          } ${picker ? "visible opacity-100" : "invisible opacity-0"}`}
         >
+          <div className="flex gap-0.5 rounded-full border border-navy-600 bg-navy-850/95 p-1 shadow-xl">
           {THROWABLES.map((e) => (
             <button
               key={e}
@@ -72,9 +87,10 @@ function Seat({
               <Emoji char={e} size="22px" />
             </button>
           ))}
+          </div>
         </div>
       )}
-      <div data-seat={member.id} onClick={() => !isMe && setPicker((p) => !p)} className={isMe ? "" : "cursor-pointer"}>
+      <div data-seat={member.id} onClick={() => !isMe && (picker ? setPicker(false) : openPicker())} className={isMe ? "" : "cursor-pointer"}>
         {vote ? (
           <div className={revealed ? "" : "animate-pop"}>
             <PlayingCard card={card} theme={member.card_theme} size="sm" faceUp={revealed} delay={index * 90} />
@@ -160,6 +176,7 @@ export function Table({
             className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-white/[.14]"
           />
           <TableCenter
+            sprintId={sprintId}
             story={story}
             votes={votes}
             countdown={countdown}
@@ -177,6 +194,7 @@ export function Table({
 }
 
 function TableCenter({
+  sprintId,
   story,
   votes,
   countdown,
@@ -185,6 +203,7 @@ function TableCenter({
   needsGoal,
   onDefineGoal,
 }: {
+  sprintId: string;
   story: Story | null;
   votes: Vote[];
   countdown: number | null;
@@ -196,6 +215,7 @@ function TableCenter({
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const onType = useTypingSender(sprintId);
 
   if (countdown !== null) {
     return (
@@ -210,6 +230,7 @@ function TableCenter({
       e.preventDefault();
       if (!title.trim()) return;
       setBusy(true);
+      onType("");
       await actions.addStories([title.trim()], true);
       setTitle("");
       setBusy(false);
@@ -240,7 +261,10 @@ function TableCenter({
             className="input"
             placeholder="Ex.: LEV-123 Login com Google"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              onType(e.target.value);
+            }}
           />
           <button className="btn-primary shrink-0" disabled={busy || !title.trim()}>
             Votar

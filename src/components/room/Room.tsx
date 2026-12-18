@@ -19,13 +19,15 @@ import { Sidebar, type SidebarTab } from "./Sidebar";
 import { SprintSwitcher } from "./SprintSwitcher";
 import { Table } from "./Table";
 import { TimerButton } from "./TimerButton";
+import { TypingBanner, useTypingOthers } from "./typing";
 import { COUNTDOWN_MS, useRoom } from "./useRoom";
 
 export function Room({ sprintId }: { sprintId: string }) {
-  const { me, members } = useAuth();
+  const { me, members, memberById } = useAuth();
   const { online, setLocation } = useTeam();
   const { data, notFound, story, roundVotes, actions } = useRoom(sprintId);
   const router = useRouter();
+  const typing = useTypingOthers(sprintId);
 
   const [sidebar, setSidebar] = useState<SidebarTab | null>(() =>
     typeof window !== "undefined" && window.innerWidth >= 1280 ? "cards" : null,
@@ -184,6 +186,7 @@ export function Room({ sprintId }: { sprintId: string }) {
                 )}
               </div>
             )}
+            <TypingBanner typing={typing} memberById={memberById} />
           </div>
 
           <div ref={tableRef}>
