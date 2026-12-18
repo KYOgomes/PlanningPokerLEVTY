@@ -7,12 +7,24 @@ export type DeckCard = {
   sub?: string;
   /** Pontos usados na média / soma (null = não conta) */
   points: number | null;
-  /** Cor de fundo da carta no tema Pokémon (cor do "tipo") */
-  tint?: string;
   /** Frase curta no pé da carta (tema Pokémon) */
   flavor?: string;
-  /** Imagem do personagem no lugar do emoji (ex.: "/pokemon/charmander.png") */
+  /** Imagem do personagem no lugar do emoji (ex.: "/pokemon/charmander.webp") */
   image?: string;
+  /** Tipo Pokémon: define as cores da carta e o símbolo de energia */
+  ptype?: PokeType;
+};
+
+export type PokeType = "fogo" | "planta" | "agua" | "pedra" | "psiquico" | "dragao";
+
+/** Cores oficiais dos tipos (base) + cor escura para borda/sombra + símbolo de energia */
+export const POKE_TYPES: Record<PokeType, { name: string; color: string; dark: string; icon: string }> = {
+  fogo: { name: "Fogo", color: "#ee8130", dark: "#b1460f", icon: "🔥" },
+  planta: { name: "Planta", color: "#7ac74c", dark: "#3f7d1f", icon: "🌿" },
+  agua: { name: "Água", color: "#6390f0", dark: "#2c55b8", icon: "💧" },
+  pedra: { name: "Pedra", color: "#b6a136", dark: "#6f6118", icon: "🪨" },
+  psiquico: { name: "Psíquico", color: "#f95587", dark: "#b81f50", icon: "🔮" },
+  dragao: { name: "Dragão", color: "#6f35fc", dark: "#3d12a8", icon: "🐉" },
 };
 
 export type Deck = {
@@ -57,19 +69,20 @@ export const DECKS: Deck[] = [
     name: "Pokémon",
     description: "De Charmander a Mega Rayquaza (e Magikarp no café) ⚡",
     cards: [
-      { ...n(1, "🦎", "Charmander"), tint: "#fb923c", flavor: "Pequena, mas pega fogo se ninguém olhar." },
-      { ...n(2, "🐸", "Ivysaur"), tint: "#4ade80", flavor: "Já cresceu um pouco, ainda sai rapidinho." },
-      { ...n(3, "🐢", "Blastoise"), tint: "#60a5fa", flavor: "Casca dura: pede um pouco de atenção." },
-      { ...n(5, "🦖", "Tyranitar"), tint: "#a3a07a", flavor: "Pesada. Vale quebrar em pedaços menores?" },
-      { ...n(8, "🐱", "Mew"), tint: "#f9a8d4", flavor: "Misteriosa: ninguém sabe o que tem dentro." },
-      { ...n(13, "🐉", "Mega Rayquaza"), tint: "#34d399", flavor: "Lendária. Se aparecer, chame o time todo." },
+      { ...n(1, "🦎", "Charmander"), ptype: "fogo", image: "/pokemon/charmander.webp", flavor: "Pequena, mas pega fogo se ninguém olhar." },
+      { ...n(2, "🐸", "Ivysaur"), ptype: "planta", image: "/pokemon/ivysaur.webp", flavor: "Já cresceu um pouco, ainda sai rapidinho." },
+      { ...n(3, "🐢", "Blastoise"), ptype: "agua", image: "/pokemon/blastoise.webp", flavor: "Casca dura: pede um pouco de atenção." },
+      { ...n(5, "🦖", "Tyranitar"), ptype: "pedra", image: "/pokemon/tyranitar.webp", flavor: "Pesada. Vale quebrar em pedaços menores?" },
+      // sem imagem ainda: usa o emoji até chegar o mew.png
+      { ...n(8, "🐱", "Mew"), ptype: "psiquico", flavor: "Misteriosa: ninguém sabe o que tem dentro." },
+      { ...n(13, "🐉", "Mega Rayquaza"), ptype: "dragao", image: "/pokemon/mega-rayquaza.webp", flavor: "Lendária. Se aparecer, chame o time todo." },
       {
         value: "coffee",
         label: "🐟",
         sub: "Magikarp",
         points: null,
-        tint: "#fca5a5",
-       
+        ptype: "agua",
+        image: "/pokemon/magikarp.webp",
         flavor: "Splash! Não faz nada… hora do café ☕",
       },
     ],

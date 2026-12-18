@@ -1,7 +1,7 @@
 "use client";
 
 import type { PointerEvent } from "react";
-import type { DeckCard } from "@/lib/decks";
+import { POKE_TYPES, type DeckCard } from "@/lib/decks";
 import { getTheme } from "@/lib/themes";
 import { LevtyMonogram } from "./Brand";
 import { EmojiText } from "./Emoji";
@@ -52,12 +52,16 @@ export function PlayingCard({
   const suit = card ? suitOf(card.value) : "♠";
   const red = suit === "♥" || suit === "♦";
   const monoSize = { sm: 18, md: 22, lg: 30, xl: 42 }[size];
+  const ptype = card?.ptype ? POKE_TYPES[card.ptype] : null;
 
   return (
     <div
       className={`pcard ${size} theme-${t.id} ${tilt ? "tilt" : ""}`}
       data-flipped={!faceUp}
-      style={{ ["--delay" as string]: `${delay}ms`, ...(card?.tint ? { ["--tint" as string]: card.tint } : {}) }}
+      style={{
+        ["--delay" as string]: `${delay}ms`,
+        ...(ptype ? { ["--t" as string]: ptype.color, ["--t-dark" as string]: ptype.dark } : {}),
+      }}
       onPointerMove={tilt ? onTilt : undefined}
       onPointerLeave={tilt ? onTiltEnd : undefined}
     >
@@ -104,17 +108,39 @@ function PokemonFace({ card }: { card: DeckCard }) {
   let h = 0;
   for (const ch of card.value) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
   const isNumber = card.points != null && card.label === String(card.points);
+  const type = card.ptype ? POKE_TYPES[card.ptype] : null;
+  const full = card.sub ?? (isNumber ? "Estimativa" : "");
+  // "Mega Rayquaza": "MEGA" pequeno em cima e o nome embaixo, para caber ao lado do número
+  const mega = full.startsWith("Mega ");
+  const name = mega ? full.slice(5) : full;
   return (
-    <div className="pk">
+    <div className="pk" data-typed={!!type}>
       <div className="pk-top">
-        <span className="pk-name">{card.sub ?? (isNumber ? "Estimativa" : "")}</span>
-        {card.points != null && !isNumber && <span className="pk-hp">{card.points}</span>}
+        <span
+          className="pk-name"
+          title={full}
+          // número de 2 dígitos ocupa mais espaço no topo: o nome encolhe um pouco mais
+          style={{
+            ["--len" as string]: Math.max(name.length + (!isNumber && String(card.points ?? "").length > 1 ? 6 : 0), 1),
+          }}
+        >
+          {mega && <b className="pk-mega">Mega</b>}
+          {name}
+        </span>
+        <span className="pk-hp">
+          {card.points != null && !isNumber && card.points}
+          {type && (
+            <span className="pk-energy" title={`Tipo ${type.name}`}>
+              <EmojiText text={type.icon} size="1em" />
+            </span>
+          )}
+        </span>
       </div>
       <div
         className="pk-art"
         style={{ ["--pk-x" as string]: `${h % 101}%`, ["--pk-y" as string]: `${(h >> 7) % 101}%` }}
       >
-        <span className="pk-figure">
+        <span className="pk-figure" data-img={!!card.image}>
           {card.image ? (
             // eslint-disable-next-line @next/next/no-img-element -- imagem estática pequena
             <img src={card.image} alt={card.sub ?? card.label} draggable={false} />
@@ -123,6 +149,7 @@ function PokemonFace({ card }: { card: DeckCard }) {
           )}
         </span>
       </div>
+      {type && <span className="pk-type">Pokémon tipo {type.name}</span>}
       {card.flavor && <p className="pk-flavor">{card.flavor}</p>}
     </div>
   );

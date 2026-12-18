@@ -600,12 +600,16 @@ body {
   border-radius: 7px;
 }
 .theme-pokemon .pcard-front {
-  --t: var(--tint, #cbd5e1);
+  /* --t / --t-dark vêm do tipo do Pokémon (POKE_TYPES); sem tipo (outros baralhos) = azul claro */
+  --tt: var(--t, #7cc4f0);
+  --td: var(--t-dark, #2f6fae);
   background:
-    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.1) 0 2px, transparent 2px 7px),
-    linear-gradient(165deg, color-mix(in srgb, var(--t) 40%, white), var(--t));
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 7px),
+    linear-gradient(165deg, color-mix(in srgb, var(--tt) 30%, white) 0%, var(--tt) 58%, var(--td) 100%);
   border: 3px solid #f5c842;
-  box-shadow: 0 0 0 1px #b8901c;
+  box-shadow:
+    0 0 0 1px #b8901c,
+    inset 0 0 calc(var(--w) * 0.12) color-mix(in srgb, var(--td) 55%, transparent);
   color: #1e1b2e;
 }
 .pcard.lg.theme-pokemon .pcard-front {
@@ -619,65 +623,141 @@ body {
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--w) * 0.04);
+  gap: calc(var(--w) * 0.035);
   padding: calc(var(--w) * 0.05);
 }
 .pk-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 2px;
-  min-height: calc(var(--w) * 0.14);
+  min-height: calc(var(--w) * 0.16);
 }
 .pk-name {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: calc(var(--w) * 0.1);
+  /* --len vem do tamanho do nome: nomes longos encolhem em vez de cortar */
+  font-size: calc(var(--w) * min(0.1, 0.84 / var(--len, 8)));
   font-weight: 800;
   letter-spacing: -0.01em;
 }
+.pk-mega {
+  display: block;
+  font-size: 0.55em;
+  line-height: 1;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5c842;
+  text-shadow:
+    0 0 2px #7a5a00,
+    0 1px 0 rgb(0 0 0 / 0.35);
+}
 .pk-hp {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--w) * 0.025);
+  margin-left: auto;
   flex-shrink: 0;
-  font-size: calc(var(--w) * 0.17);
+  font-size: calc(var(--w) * 0.16);
   font-weight: 900;
   line-height: 1;
-  color: #b91c1c;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+  color: var(--td);
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.85),
+    0 0 4px rgb(255 255 255 / 0.6);
+}
+/* símbolo de energia do tipo, como no canto das cartas colecionáveis */
+.pk-energy {
+  display: grid;
+  place-items: center;
+  width: calc(var(--w) * 0.17);
+  height: calc(var(--w) * 0.17);
+  border-radius: 50%;
+  font-size: calc(var(--w) * 0.11);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tt) 25%, white), var(--tt) 55%, var(--td));
+  box-shadow:
+    0 0 0 max(1px, calc(var(--w) * 0.012)) rgb(255 255 255 / 0.85),
+    0 1px 2px rgb(0 0 0 / 0.35);
 }
 .pk-art {
   position: relative;
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   border-radius: 3px;
   border: max(1.5px, calc(var(--w) * 0.025)) solid #c9a227;
-  background: url("/pokemon/fundo.webp") var(--pk-x, 50%) var(--pk-y, 50%) / 340% auto #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.25);
+  /* o papel de parede é "recolorido" na cor do tipo (mantém os detalhes, troca o tom) */
+  background:
+    linear-gradient(color-mix(in srgb, var(--tt) 85%, white), var(--td)),
+    url("/pokemon/fundo.webp") var(--pk-x, 50%) var(--pk-y, 50%) / 340% auto #fff;
+  background-blend-mode: color, normal;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.5),
+    inset 0 0 calc(var(--w) * 0.1) color-mix(in srgb, var(--td) 70%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.25);
 }
-/* clareia o miolo para o personagem destacar no fundo cheio de detalhes */
+/* sem tipo: mantém o papel de parede original, colorido */
+.pk[data-typed="false"] .pk-art {
+  background: url("/pokemon/fundo.webp") var(--pk-x, 50%) var(--pk-y, 50%) / 340% auto #fff;
+  background-blend-mode: normal;
+}
+.pk[data-typed="false"] .pk-art::before {
+  background: radial-gradient(circle at 50% 52%, rgb(255 255 255 / 0.9) 0 26%, rgb(255 255 255 / 0.35) 52%, transparent 75%);
+}
+/* clarão atrás do personagem para ele destacar */
 .pk-art::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 52%, rgb(255 255 255 / 0.9) 0 26%, rgb(255 255 255 / 0.35) 52%, transparent 75%);
+  background:
+    radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.95) 0 22%, color-mix(in srgb, color-mix(in srgb, var(--tt) 30%, white) 75%, transparent) 46%, transparent 78%),
+    repeating-conic-gradient(from 0deg at 50% 56%, rgb(255 255 255 / 0.16) 0 8deg, transparent 8deg 22deg),
+    color-mix(in srgb, var(--tt) 22%, transparent);
 }
 .pk-figure {
   position: relative;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
   font-size: calc(var(--w) * 0.44);
   line-height: 1;
   font-weight: 900;
   color: #1e1b2e;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  filter: drop-shadow(0 calc(var(--w) * 0.025) calc(var(--w) * 0.03) color-mix(in srgb, var(--td) 80%, black));
+  transition: transform 0.25s ease;
 }
 .pk-figure img {
-  width: calc(var(--w) * 0.62);
-  height: calc(var(--w) * 0.62);
+  max-width: 88%;
+  max-height: 88%;
   object-fit: contain;
+}
+/* ao passar o mouse na carta, o Pokémon "salta" um pouco */
+.pcard.tilt:hover .pk-figure {
+  transform: scale(1.08) translateY(-3%);
+}
+/* faixa dourada "Pokémon tipo Fogo" logo abaixo da arte */
+.pk-type {
+  align-self: center;
+  padding: 0 calc(var(--w) * 0.06);
+  font-size: calc(var(--w) * 0.058);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #3b2f0b;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c9a227, #f7e08a 30%, #fff4c2 50%, #f7e08a 70%, #c9a227);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
 }
 .pk-flavor {
   font-size: calc(var(--w) * 0.075);
@@ -686,13 +766,16 @@ body {
   font-weight: 600;
   text-align: center;
   color: #2a2214;
-  background: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.62);
+  border-left: 2px solid var(--td);
   border-radius: 3px;
   padding: calc(var(--w) * 0.025) calc(var(--w) * 0.03);
 }
-/* cartas pequenas: só pontos + personagem */
+/* cartas pequenas: só número + energia + personagem */
 .pcard.sm .pk-name,
+.pcard.sm .pk-type,
 .pcard.sm .pk-flavor,
+.pcard.md .pk-type,
 .pcard.md .pk-flavor {
   display: none;
 }

@@ -45,6 +45,11 @@ const FILES: Record<string, string> = {
   "🐱": "cat",
   "🐉": "dragon",
   "🐟": "fish",
+  // tipos Pokémon
+  "💧": "droplet",
+  "🌿": "herb",
+  "🪨": "rock",
+  "🔮": "crystal",
 };
 
 const strip = (s: string) => s.replace(/️/g, "");
