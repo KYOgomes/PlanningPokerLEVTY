@@ -6,7 +6,6 @@ import { displayName, type ChatMessage } from "@/lib/types";
 import { useAuth } from "../providers/AuthProvider";
 import { useTeam, useTeamEvent } from "../providers/TeamProvider";
 import { useToast } from "../providers/ToastProvider";
-import { Avatar } from "../ui/Avatar";
 
 /** "general" = chat do time; senão, o id do outro membro (conversa privada) */
 export type ConvKey = string;
@@ -131,28 +130,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         markRead(conv);
         continue;
       }
+      // Dentro do app, só o botão do chat fica amarelo (sem pop-up).
+      // Com a aba em segundo plano, avisa pelo sistema (se a pessoa permitiu).
       const from = memberById(m.sender_id);
       const where = conv === GENERAL ? " no chat do time" : "";
       const preview = m.body.length > 90 ? `${m.body.slice(0, 90)}…` : m.body;
-      toast({
-        title: `${displayName(from)}${where}`,
-        body: preview,
-        duration: 7000,
-        icon: from ? <Avatar member={from} size={32} /> : undefined,
-        action: {
-          label: "Responder",
-          onClick: () => {
-            setOpenState(true);
-            setActiveState(conv);
-            markRead(conv);
-          },
-        },
-      });
       if (document.hidden && "Notification" in window && Notification.permission === "granted") {
         new Notification(`${displayName(from)}${where}`, { body: preview });
       }
     }
-  }, [me.id, convOf, markRead, memberById, toast]);
+  }, [me.id, convOf, markRead, memberById]);
 
   useTeamEvent((e) => {
     if (e.type === "chat" && e.from !== me.id && (e.to === null || e.to === me.id)) pullNew();

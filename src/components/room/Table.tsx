@@ -60,7 +60,7 @@ function Seat({
   };
   const closeSoon = () => {
     clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setPicker(false), 1200);
+    closeTimer.current = setTimeout(() => setPicker(false), 450);
   };
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -179,6 +179,7 @@ export function Table({
             sprintId={sprintId}
             story={story}
             votes={votes}
+            waiting={players.filter((p) => !votes.some((v) => v.member_id === p.id))}
             countdown={countdown}
             actions={actions}
             hasStories={hasStories}
@@ -197,6 +198,7 @@ function TableCenter({
   sprintId,
   story,
   votes,
+  waiting,
   countdown,
   actions,
   hasStories,
@@ -206,6 +208,8 @@ function TableCenter({
   sprintId: string;
   story: Story | null;
   votes: Vote[];
+  /** Quem está na sala e ainda não escolheu carta nesta rodada */
+  waiting: Member[];
   countdown: number | null;
   actions: RoomActions;
   hasStories: boolean;
@@ -215,6 +219,8 @@ function TableCenter({
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  // rodada em que alguém clicou em "Revelar" com gente faltando votar
+  const [confirmFor, setConfirmFor] = useState<string | null>(null);
   const onType = useTypingSender(sprintId);
 
   if (countdown !== null) {
@@ -284,9 +290,42 @@ function TableCenter({
 
   if (!votes.length) return <p className="text-lg font-semibold text-white">Escolham suas cartas!</p>;
 
+  const roundKey = `${story.id}:${story.round}`;
+  if (waiting.length && confirmFor === roundKey) {
+    return (
+      <div className="animate-fade relative flex flex-col items-center gap-3 text-center">
+        <p className="text-lg font-semibold text-white">
+          ⏳ {joinNames(waiting.map((m) => displayName(m)))} {waiting.length > 1 ? "ainda não votaram" : "ainda não votou"}
+        </p>
+        <div className="flex gap-2">
+          <button className="btn-ghost" onClick={() => setConfirmFor(null)}>
+            Esperar
+          </button>
+          <button
+            className="btn-outline"
+            onClick={() => {
+              setConfirmFor(null);
+              actions.reveal();
+            }}
+          >
+            Revelar mesmo assim
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <button className="btn-primary px-8 py-3 text-base shadow-lg shadow-levty-500/20" onClick={actions.reveal}>
+    <button
+      className="btn-primary px-8 py-3 text-base shadow-lg shadow-levty-500/20"
+      onClick={() => (waiting.length ? setConfirmFor(roundKey) : actions.reveal())}
+    >
       Revelar cartas
     </button>
   );
+}
+
+/** "Vitor", "Vitor e Gabi", "Vitor, Gabi e Danilo" */
+function joinNames(names: string[]) {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names[0];
 }

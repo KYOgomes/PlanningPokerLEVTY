@@ -57,18 +57,17 @@ export function ChatWidget() {
     <>
       <button
         onClick={() => setOpen(!open)}
-        className={`fixed bottom-5 left-5 z-40 flex h-13 w-13 items-center justify-center rounded-full shadow-xl shadow-black/40 transition hover:scale-105 active:scale-95 ${
-          open ? "bg-navy-700 text-white" : "bg-levty-400 text-navy-950"
+        className={`fixed bottom-5 left-5 z-40 flex h-13 w-13 items-center justify-center rounded-full shadow-xl shadow-black/40 transition duration-300 hover:scale-105 active:scale-95 ${
+          open
+            ? "bg-navy-700 text-white"
+            : totalUnread > 0
+              ? "bg-amber-300 text-navy-950 shadow-amber-400/30"
+              : "bg-levty-400 text-navy-950"
         }`}
-        aria-label={open ? "Fechar chat" : "Abrir chat"}
-        title="Chat do time"
+        aria-label={open ? "Fechar chat" : totalUnread > 0 ? `Abrir chat (${totalUnread} mensagens novas)` : "Abrir chat"}
+        title={totalUnread > 0 ? `${totalUnread} mensage${totalUnread > 1 ? "ns novas" : "m nova"}` : "Chat do time"}
       >
         {open ? <IconX size={22} /> : <IconChat size={24} />}
-        {!open && totalUnread > 0 && (
-          <span className="animate-pop absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white ring-2 ring-navy-950">
-            {totalUnread > 99 ? "99+" : totalUnread}
-          </span>
-        )}
       </button>
       {open && <ChatPanel />}
     </>
