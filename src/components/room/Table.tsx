@@ -60,7 +60,7 @@ function Seat({
   };
   const closeSoon = () => {
     clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setPicker(false), 450);
+    closeTimer.current = setTimeout(() => setPicker(false), 350);
   };
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
