@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { findCard, type Deck } from "@/lib/decks";
+import { getSupabase } from "@/lib/supabase";
 import { THROWABLES } from "@/lib/themes";
 import { Emoji } from "../ui/Emoji";
 import { displayName, type Member, type Story, type Vote } from "@/lib/types";
@@ -82,7 +83,14 @@ function Seat({
               key={e}
               className="flex h-8 w-8 items-center justify-center rounded-full text-lg transition hover:scale-125 hover:bg-navy-700"
               title={`Jogar ${e} em ${displayName(member)}`}
-              onClick={() => send({ type: "emoji", sprintId, from: meId, to: member.id, emoji: e })}
+              onClick={() => {
+                send({ type: "emoji", sprintId, from: meId, to: member.id, emoji: e });
+                // guarda para o ranking de arremessos (o .then é o que dispara a requisição)
+                getSupabase()
+                  .from("emoji_throws")
+                  .insert({ sprint_id: sprintId, from_id: meId, to_id: member.id, emoji: e })
+                  .then(() => {});
+              }}
             >
               <Emoji char={e} size="22px" />
             </button>

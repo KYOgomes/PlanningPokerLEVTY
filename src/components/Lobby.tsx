@@ -8,6 +8,7 @@ import { displayName, isAdmin, type Sprint } from "@/lib/types";
 import { useAuth } from "./providers/AuthProvider";
 import { useTeam, useTeamEvent } from "./providers/TeamProvider";
 import { nextSprintName, SprintFormModal } from "./SprintFormModal";
+import { ThrowRanking } from "./ThrowRanking";
 import { TopBar } from "./TopBar";
 import { Avatar } from "./ui/Avatar";
 import { DeleteSprintModal } from "./DeleteSprintModal";
@@ -236,6 +237,7 @@ export function Lobby() {
             <Link href="/historico" className="btn-outline mt-4 w-full">
               Ver histórico de sprints
             </Link>
+            <ThrowRanking />
           </aside>
         </div>
       </main>

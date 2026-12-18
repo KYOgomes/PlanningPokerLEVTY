@@ -9,8 +9,10 @@ import { Avatar } from "../ui/Avatar";
 const SEND_EVERY = 150;
 const EXPIRE_AFTER = 6000;
 
-/** Manda (com limite de frequência) o que estou digitando no título de um card. */
-export function useTypingSender(sprintId: string) {
+export type TypingField = "card" | "goal";
+
+/** Manda (com limite de frequência) o que estou digitando: título de card ou meta da sprint. */
+export function useTypingSender(sprintId: string, field: TypingField = "card") {
   const { me } = useAuth();
   const { send } = useTeam();
   const last = useRef({ at: 0, text: "" });
@@ -21,21 +23,21 @@ export function useTypingSender(sprintId: string) {
       clearTimeout(pending.current);
       if (text === last.current.text) return;
       last.current = { at: Date.now(), text };
-      send({ type: "typing", sprintId, from: me.id, text });
+      send({ type: "typing", sprintId, from: me.id, text, field });
     },
-    [send, sprintId, me.id],
+    [send, sprintId, me.id, field],
   );
 
   const onType = useCallback(
     (raw: string) => {
-      const text = raw.trim().slice(0, 200);
+      const text = raw.trim().slice(0, field === "goal" ? 500 : 200);
       if (!text) return flush("");
       const wait = SEND_EVERY - (Date.now() - last.current.at);
       clearTimeout(pending.current);
       if (wait <= 0) flush(text);
       else pending.current = setTimeout(() => flush(text), wait);
     },
-    [flush],
+    [flush, field],
   );
 
   // saiu da tela com algo digitado → avisa que parou
@@ -49,13 +51,13 @@ export function useTypingSender(sprintId: string) {
 }
 
 /** O que os outros estão digitando agora nesta sala: { memberId: texto }. */
-export function useTypingOthers(sprintId: string) {
+export function useTypingOthers(sprintId: string, field: TypingField = "card") {
   const { me } = useAuth();
   const [typing, setTyping] = useState<Record<string, string>>({});
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useTeamEvent((e) => {
-    if (e.type !== "typing" || e.sprintId !== sprintId || e.from === me.id) return;
+    if (e.type !== "typing" || e.sprintId !== sprintId || e.from === me.id || (e.field ?? "card") !== field) return;
     clearTimeout(timers.current[e.from]);
     const drop = () =>
       setTyping((t) => {

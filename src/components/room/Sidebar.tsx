@@ -5,7 +5,10 @@ import { cardPoints, estimateLabel, type Deck } from "@/lib/decks";
 import type { Objective, Sprint, Story } from "@/lib/types";
 import { EmojiText } from "../ui/Emoji";
 import { IconCheck, IconEdit, IconLink, IconPlay, IconPlus, IconTrash, IconX } from "../ui/Icons";
-import { useTypingSender } from "./typing";
+import { useTypingOthers, useTypingSender } from "./typing";
+import { useAuth } from "../providers/AuthProvider";
+import { Avatar } from "../ui/Avatar";
+import { displayName } from "@/lib/types";
 import type { RoomActions } from "./useRoom";
 
 export type SidebarTab = "cards" | "meta";
@@ -309,6 +312,14 @@ function MetaTab({
   const [goal, setGoal] = useState(sprint.goal ?? "");
   const [syncedGoal, setSyncedGoal] = useState(sprint.goal);
   const [newObj, setNewObj] = useState("");
+  const { memberById } = useAuth();
+  const sendGoalDraft = useTypingSender(sprint.id, "goal");
+  const drafts = Object.entries(useTypingOthers(sprint.id, "goal"));
+  const goalChanged = goal.trim() !== (sprint.goal ?? "");
+  const confirmGoal = () => {
+    sendGoalDraft("");
+    actions.updateSprint({ goal: goal.trim() || null });
+  };
   // se outra pessoa editar a meta, atualiza o campo
   if (sprint.goal !== syncedGoal) {
     setSyncedGoal(sprint.goal);
@@ -328,18 +339,68 @@ function MetaTab({
           </div>
         )}
         <label className="label">🎯 Meta da sprint</label>
-        <textarea
-          className="input min-h-[96px] resize-y"
-          placeholder="Qual é o objetivo principal dessa sprint?"
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          autoFocus={!sprint.goal}
-          onBlur={() => goal.trim() !== (sprint.goal ?? "") && actions.updateSprint({ goal: goal.trim() || null })}
-        />
-        {goal.trim() !== (sprint.goal ?? "") && (
-          <button className="btn-primary mt-2 w-full py-2 text-sm" onClick={() => actions.updateSprint({ goal: goal.trim() || null })}>
-            Salvar meta
-          </button>
+        <div className="relative">
+          <textarea
+            className="input min-h-[96px] resize-y"
+            placeholder={drafts.length && !goal ? "" : "Qual é o objetivo principal dessa sprint?"}
+            value={goal}
+            onChange={(e) => {
+              setGoal(e.target.value);
+              sendGoalDraft(e.target.value === (sprint.goal ?? "") ? "" : e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && goalChanged) {
+                e.preventDefault();
+                confirmGoal();
+              }
+            }}
+            autoFocus={!sprint.goal}
+          />
+          {/* rascunho de quem está escrevendo, apagado, dentro do campo vazio */}
+          {!goal && drafts.length > 0 && (
+            <p className="pointer-events-none absolute inset-0 overflow-hidden px-[13px] py-[9px] text-sm text-white/40 italic">
+              {drafts[0][1]}
+            </p>
+          )}
+        </div>
+        {drafts.length > 0 && (
+          <div className="mt-2 space-y-1.5">
+            {drafts.map(([id, text]) => {
+              const m = memberById(id);
+              return (
+                <div key={id} className="animate-fade flex items-start gap-2 rounded-lg bg-navy-950/40 px-2.5 py-2 text-sm">
+                  {m && <Avatar member={m} size={20} />}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <b className="text-slate-200">{displayName(m)}</b> está escrevendo a meta
+                      <span className="typing-dots text-levty-300" aria-hidden>
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </p>
+                    <p className="break-words text-white/45 italic">“{text}”</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {goalChanged && (
+          <div className="mt-2 flex gap-2">
+            <button
+              className="btn-ghost flex-1 py-2 text-sm"
+              onClick={() => {
+                setGoal(sprint.goal ?? "");
+                sendGoalDraft("");
+              }}
+            >
+              Descartar
+            </button>
+            <button className="btn-primary flex-[2] py-2 text-sm" onClick={confirmGoal}>
+              ✓ Confirmar meta
+            </button>
+          </div>
         )}
         <div className="mt-3 flex items-center gap-2">
           <label className="text-xs font-semibold text-slate-400" htmlFor="target-pts">

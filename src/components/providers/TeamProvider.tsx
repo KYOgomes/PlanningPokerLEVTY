@@ -25,8 +25,8 @@ export type TeamEvent =
   | { type: "members" }
   /** Só avisa que há mensagem nova; o conteúdo é buscado no banco (respeitando quem pode ler). */
   | { type: "chat"; from: string; to: string | null }
-  /** Alguém digitando o título de um card na sala (text vazio = parou) */
-  | { type: "typing"; sprintId: string; from: string; text: string };
+  /** Alguém digitando na sala: título de card ou a meta (text vazio = parou) */
+  | { type: "typing"; sprintId: string; from: string; text: string; field?: "card" | "goal" };
 
 const EVENTS: TeamEvent["type"][] = ["invite", "emoji", "countdown", "sync", "members", "chat", "typing"];
 
