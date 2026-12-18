@@ -14,7 +14,8 @@ import { Avatar } from "./ui/Avatar";
 import { DeleteSprintModal } from "./DeleteSprintModal";
 import { HeroTitle } from "./HeroTitle";
 import { ScrollToHistory } from "./ScrollToHistory";
-import { IconPlus, IconTrash } from "./ui/Icons";
+import { IconChevronDown, IconEdit, IconPlus, IconTrash } from "./ui/Icons";
+import { closeFields, confirmCloseSprint } from "@/lib/closeSprint";
 
 type Stats = { points: number; estimated: number; total: number; objDone: number; objTotal: number };
 
@@ -68,10 +69,21 @@ async function fetchLobby(): Promise<LobbyData> {
 
 export function Lobby() {
   const { me, members } = useAuth();
-  const { online, setLocation } = useTeam();
+  const { online, setLocation, send } = useTeam();
   const [lobby, setLobby] = useState<LobbyData | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Sprint | null>(null);
+  const [editing, setEditing] = useState<Sprint | null>(null);
+  // cards de sprint "planejamento concluído" abertos (mostram o "Encerrar sprint")
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  async function closeSprint(s: Sprint) {
+    if (!confirmCloseSprint(s)) return;
+    const { error } = await getSupabase().from("sprints").update(closeFields()).eq("id", s.id);
+    if (error) return alert(`Não deu para encerrar: ${error.message}`);
+    send({ type: "sync", sprintId: s.id });
+    load();
+  }
 
   useEffect(() => setLocation(null, null), [setLocation]);
 
@@ -169,6 +181,36 @@ export function Lobby() {
                               </div>
                             </div>
                           )}
+                          {s.planning_done_at && (
+                            <>
+                              <button
+                                type="button"
+                                title="Editar sprint"
+                                aria-label={`Editar ${s.name}`}
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-navy-800 hover:text-white"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setEditing(s);
+                                }}
+                              >
+                                <IconEdit size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                title={expanded[s.id] ? "Menos opções" : "Mais opções"}
+                                aria-expanded={!!expanded[s.id]}
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-navy-800 hover:text-white"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setExpanded((x) => ({ ...x, [s.id]: !x[s.id] }));
+                                }}
+                              >
+                                <IconChevronDown size={16} className={`transition ${expanded[s.id] ? "rotate-180" : ""}`} />
+                              </button>
+                            </>
+                          )}
                           {isAdmin(me) && (
                             <button
                               type="button"
@@ -212,6 +254,19 @@ export function Lobby() {
                             )}
                           </div>
                         </div>
+                      )}
+                      {s.planning_done_at && expanded[s.id] && (
+                        <button
+                          type="button"
+                          className="animate-fade btn w-full border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            closeSprint(s);
+                          }}
+                        >
+                          📦 Encerrar sprint
+                        </button>
                       )}
                       <span className="mt-auto text-sm font-semibold text-levty-400 group-hover:text-levty-300">Entrar na sala →</span>
                     </Link>
@@ -258,11 +313,12 @@ export function Lobby() {
           </aside>
         </div>
       </main>
-      <ScrollToHistory disabled={creating || !!deleting} />
+      <ScrollToHistory disabled={creating || !!deleting || !!editing} />
       <footer className="flex items-center justify-center gap-2 pb-8 text-xs text-slate-600">
         Feito para o time <span className="font-bold tracking-wide text-slate-400">TUPINAMBÁ</span> 🏹
       </footer>
       {creating && <SprintFormModal open onClose={() => setCreating(false)} suggestedName={nextSprintName(allNames)} />}
+      {editing && <SprintFormModal open sprint={editing} onClose={() => setEditing(null)} />}
       {deleting && <DeleteSprintModal sprint={deleting} onClose={() => setDeleting(null)} onDeleted={load} />}
     </div>
   );

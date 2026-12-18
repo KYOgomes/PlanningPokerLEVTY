@@ -10,6 +10,7 @@ import { useAuth } from "../providers/AuthProvider";
 import { Avatar } from "../ui/Avatar";
 import { displayName } from "@/lib/types";
 import type { RoomActions } from "./useRoom";
+import { closeFields, confirmCloseSprint } from "@/lib/closeSprint";
 
 export type SidebarTab = "cards" | "meta";
 
@@ -502,22 +503,13 @@ function MetaTab({
           </button>
         )}
         {sprint.status === "active" ? (
-          // encerrar só depois da data final (antes disso, o fim do planejamento é "Concluir votação")
-          left == null || left < 0 ? (
-            <button
-              className="btn-ghost w-full text-slate-300"
-              onClick={() =>
-                confirm("Encerrar a sprint? Ela vai para o histórico (dá pra reabrir depois).") &&
-                actions.updateSprint({ status: "closed", closed_at: new Date().toISOString(), current_story_id: null, timer_ends_at: null })
-              }
-            >
-              Encerrar sprint
-            </button>
-          ) : (
-            <p className="text-center text-xs text-slate-500">
-              “Encerrar sprint” aparece depois da data final ({fmtDate(sprint.end_date)}).
-            </p>
-          )
+          // antes da data final ele pergunta de novo ("ainda não chegou no fim, é isso mesmo?")
+          <button
+            className="btn w-full border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+            onClick={() => confirmCloseSprint(sprint) && actions.updateSprint(closeFields())}
+          >
+            📦 Encerrar sprint
+          </button>
         ) : (
           <button className="btn-ghost w-full" onClick={() => actions.updateSprint({ status: "active", closed_at: null })}>
             Reabrir sprint
