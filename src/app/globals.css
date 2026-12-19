@@ -731,6 +731,13 @@ html:not(.dark) .spin-border::after {
   animation: slide-in-right 0.22s ease-out both;
 }
 
+/* Troca de tema (botão sol/lua): sem o crossfade padrão, o círculo é animado via JS */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pcard-inner,
   .deck-card,

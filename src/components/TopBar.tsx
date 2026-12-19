@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LevtyWordmark } from "./ui/Brand";
 import { Logo } from "./ui/Icons";
-import { ThemePull } from "./ThemePull";
+import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 
 export function TopBar() {
@@ -34,8 +34,8 @@ export function TopBar() {
             {link("/historico", "Histórico")}
           </nav>
         </div>
-        <div className="flex items-center gap-2 self-stretch">
-          <ThemePull className="-my-3" />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
           <UserMenu />
         </div>
       </div>

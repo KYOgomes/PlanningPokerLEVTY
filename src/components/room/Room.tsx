@@ -10,7 +10,7 @@ import { useTeam, useTeamEvent } from "../providers/TeamProvider";
 import { DeleteSprintModal } from "../DeleteSprintModal";
 import { nextSprintName, SprintFormModal } from "../SprintFormModal";
 import { IconLink, IconSidebar, IconTarget, IconUserPlus, Logo } from "../ui/Icons";
-import { ThemePull } from "../ThemePull";
+import { ThemeToggle } from "../ThemeToggle";
 import { UserMenu } from "../UserMenu";
 import { DeckBar } from "./Deck";
 import { confetti, throwEmoji } from "./fx";
@@ -137,8 +137,8 @@ export function Room({ sprintId }: { sprintId: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
           <SprintSwitcher sprint={sprint} onEdit={() => setEditSprint(true)} onNew={(all) => setNewSprintFrom(all)} />
-          <div className="flex shrink-0 items-center gap-1 self-stretch sm:gap-2">
-            <ThemePull className="-my-3 sm:-my-4" />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <TimerButton endsAt={sprint.timer_ends_at} onSet={(iso) => actions.updateSprint({ timer_ends_at: iso })} />
             <button
               className={`icon-btn relative ${sidebar === "meta" ? "bg-navy-800 text-white" : needsGoal ? "text-levty-300" : ""}`}

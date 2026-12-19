@@ -3,7 +3,7 @@ import { Inter, Press_Start_2P } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
 import "./globals.css";
 
-// Aplica o tema salvo antes da primeira pintura (padrão: escuro). Mesma chave de THEME_KEY.
+// Aplica o tema salvo antes da primeira pintura (padrão: escuro). Mesma chave de THEME_KEY (ui/animated-theme-toggler).
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
